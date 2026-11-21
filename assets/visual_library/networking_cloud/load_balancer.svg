@@ -1,0 +1,9 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="50" cy="50" r="44" fill="#0F172A" stroke="#A855F7" stroke-width="3" />
+  <!-- 1 to 3 balance distribution lines -->
+  <circle cx="26" cy="50" r="7" fill="#C084FC" />
+  <path d="M 33 50 L 52 30 M 33 50 L 52 50 M 33 50 L 52 70" stroke="#A855F7" stroke-width="3" stroke-linecap="round" />
+  <circle cx="68" cy="30" r="6" fill="#38BDF8" />
+  <circle cx="68" cy="50" r="6" fill="#38BDF8" />
+  <circle cx="68" cy="70" r="6" fill="#38BDF8" />
+</svg>

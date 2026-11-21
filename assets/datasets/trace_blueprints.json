@@ -1,0 +1,849 @@
+{
+  "version": "2.0.0",
+  "description": "Deterministic Multi-Domain 2.5D Motion Graphics Trace Blueprints across AI/ML, Electronics/Embedded, Computer Science/OS, and Networking/Cloud",
+  "blueprints": {
+    "dns_resolution": {
+      "id": "dns_resolution",
+      "domain": "networking_cloud",
+      "title": "DNS RESOLUTION HIERARCHY",
+      "tag": "NETWORKING & PROTOCOL TRACE",
+      "keywords": ["dns", "domain name", "dns resolution", "nameserver", "lookup", "url to ip", "how dns works", "record"],
+      "actors": [
+        {
+          "id": "browser",
+          "name": "Web Browser",
+          "role": "Client Host & Local Cache",
+          "icon_key": "web_browser",
+          "color": "#38BDF8"
+        },
+        {
+          "id": "resolver",
+          "name": "DNS Resolver",
+          "role": "Recursive Server (8.8.8.8)",
+          "icon_key": "dns_server",
+          "color": "#818CF8"
+        },
+        {
+          "id": "root_tld",
+          "name": "Root & TLD Servers",
+          "role": "Root Zone (.) & .COM Hierarchy",
+          "icon_key": "cloud_provider",
+          "color": "#A855F7"
+        },
+        {
+          "id": "authoritative",
+          "name": "Authoritative DNS",
+          "role": "Origin A Record Nameserver",
+          "icon_key": "server_rack",
+          "color": "#10B981"
+        }
+      ],
+      "traces": [
+        {
+          "step": 1,
+          "from_actor": "browser",
+          "to_actor": "resolver",
+          "packet": "Query: example.com (A Record)",
+          "badge": "QUERY DISPATCHED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "DNS",
+            "flags": "RD (Recursion Desired)",
+            "port": 53,
+            "latency": "2ms"
+          }
+        },
+        {
+          "step": 2,
+          "from_actor": "resolver",
+          "to_actor": "root_tld",
+          "packet": "Iterative Query: Root (.) → .COM TLD",
+          "badge": "TLD REFERRAL",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "DNS",
+            "flags": "Delegation NS",
+            "port": 53,
+            "latency": "18ms"
+          }
+        },
+        {
+          "step": 3,
+          "from_actor": "resolver",
+          "to_actor": "authoritative",
+          "packet": "Query Authoritative Nameserver",
+          "badge": "ORIGIN REACHED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "DNS",
+            "flags": "AA (Authoritative Answer)",
+            "port": 53,
+            "latency": "34ms"
+          }
+        },
+        {
+          "step": 4,
+          "from_actor": "authoritative",
+          "to_actor": "browser",
+          "packet": "Resolved: 93.184.216.34 (TTL 300s)",
+          "badge": "IP RESOLVED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "DNS",
+            "flags": "A: 93.184.216.34",
+            "port": 53,
+            "latency": "42ms"
+          }
+        }
+      ]
+    },
+    "tcp_handshake": {
+      "id": "tcp_handshake",
+      "domain": "networking_cloud",
+      "title": "TCP 3-WAY HANDSHAKE",
+      "tag": "TRANSPORT LAYER PROTOCOL TRACE",
+      "keywords": ["tcp", "three way handshake", "syn ack", "handshake", "transmission control", "tcp connection", "socket"],
+      "actors": [
+        {
+          "id": "client",
+          "name": "Client Host",
+          "role": "Initiating Socket (Port 54210)",
+          "icon_key": "web_browser",
+          "color": "#38BDF8"
+        },
+        {
+          "id": "firewall",
+          "name": "Stateful Firewall",
+          "role": "SYN Inspection & Rule Check",
+          "icon_key": "firewall",
+          "color": "#F43F5E"
+        },
+        {
+          "id": "load_balancer",
+          "name": "Load Balancer (ELB)",
+          "role": "VIP Proxy & Connection Router",
+          "icon_key": "load_balancer",
+          "color": "#A855F7"
+        },
+        {
+          "id": "server",
+          "name": "Backend Server",
+          "role": "Listening Daemon (:443)",
+          "icon_key": "server_rack",
+          "color": "#10B981"
+        }
+      ],
+      "traces": [
+        {
+          "step": 1,
+          "from_actor": "client",
+          "to_actor": "firewall",
+          "packet": "SYN (Seq=0, Win=65535, MSS=1460)",
+          "badge": "SYN SENT",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "TCP",
+            "flags": "SYN",
+            "port": 443,
+            "latency": "4ms"
+          }
+        },
+        {
+          "step": 2,
+          "from_actor": "firewall",
+          "to_actor": "server",
+          "packet": "SYN Passed (State Table Entry Created)",
+          "badge": "INSPECTED & ROUTED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "TCP",
+            "flags": "SYN_FORWARDED",
+            "port": 443,
+            "latency": "8ms"
+          }
+        },
+        {
+          "step": 3,
+          "from_actor": "server",
+          "to_actor": "client",
+          "packet": "SYN-ACK (Seq=0, Ack=1)",
+          "badge": "SYN-ACK RETURNED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "TCP",
+            "flags": "SYN-ACK",
+            "port": 443,
+            "latency": "18ms"
+          }
+        },
+        {
+          "step": 4,
+          "from_actor": "client",
+          "to_actor": "server",
+          "packet": "ACK (Seq=1, Ack=1) → ESTABLISHED",
+          "badge": "ESTABLISHED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "TCP",
+            "flags": "ACK (ESTABLISHED)",
+            "port": 443,
+            "latency": "22ms"
+          }
+        }
+      ]
+    },
+    "http_tls": {
+      "id": "http_tls",
+      "domain": "networking_cloud",
+      "title": "HTTPS TLS 1.3 SECURE TUNNEL",
+      "tag": "APPLICATION SECURITY TRACE",
+      "keywords": ["http", "https", "tls", "ssl", "certificate", "cipher", "tls handshake", "encrypted"],
+      "actors": [
+        {
+          "id": "browser",
+          "name": "Web Browser",
+          "role": "Client User Agent",
+          "icon_key": "web_browser",
+          "color": "#38BDF8"
+        },
+        {
+          "id": "api_gateway",
+          "name": "API Gateway / CDN",
+          "role": "Reverse Proxy & Edge Shield",
+          "icon_key": "api_gateway",
+          "color": "#F59E0B"
+        },
+        {
+          "id": "firewall",
+          "name": "Security WAF",
+          "role": "DDoS & Payload Inspection",
+          "icon_key": "firewall",
+          "color": "#F43F5E"
+        },
+        {
+          "id": "origin",
+          "name": "Origin App Server",
+          "role": "HTTPS Application Core",
+          "icon_key": "server_rack",
+          "color": "#10B981"
+        }
+      ],
+      "traces": [
+        {
+          "step": 1,
+          "from_actor": "browser",
+          "to_actor": "api_gateway",
+          "packet": "ClientHello + KeyShare (X25519)",
+          "badge": "CLIENT HELLO",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "TLS 1.3",
+            "flags": "ClientHello",
+            "cipher": "AES-256-GCM",
+            "latency": "5ms"
+          }
+        },
+        {
+          "step": 2,
+          "from_actor": "api_gateway",
+          "to_actor": "browser",
+          "packet": "ServerHello + X.509 Certificate",
+          "badge": "CERT VERIFIED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "TLS 1.3",
+            "flags": "ServerHello",
+            "cipher": "ECDHE-X25519",
+            "latency": "14ms"
+          }
+        },
+        {
+          "step": 3,
+          "from_actor": "browser",
+          "to_actor": "origin",
+          "packet": "Encrypted HTTP/2 GET Request",
+          "badge": "CIPHERTEXT TRANSMITTED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "HTTPS",
+            "flags": "AEAD Encrypted",
+            "stream": 1,
+            "latency": "24ms"
+          }
+        },
+        {
+          "step": 4,
+          "from_actor": "origin",
+          "to_actor": "browser",
+          "packet": "HTTP 200 OK (Encrypted Payload)",
+          "badge": "RESPONSE DELIVERED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "HTTPS",
+            "flags": "200 OK",
+            "bytes": 4096,
+            "latency": "32ms"
+          }
+        }
+      ]
+    },
+    "transformer_self_attention": {
+      "id": "transformer_self_attention",
+      "domain": "ai_ml",
+      "title": "TRANSFORMER SELF-ATTENTION",
+      "tag": "NEURAL ARCHITECTURE TRACE",
+      "keywords": ["transformer", "self-attention", "attention", "attention mechanism", "multi-head", "llm", "qkv", "query key value", "dot product"],
+      "actors": [
+        {
+          "id": "tokens",
+          "name": "Token Stream",
+          "role": "BPE Subword Input Sequence",
+          "icon_key": "tokenizer",
+          "color": "#F59E0B"
+        },
+        {
+          "id": "embedding",
+          "name": "Dense Embedding",
+          "role": "Lookup Table (d_model = 768)",
+          "icon_key": "embedding_matrix",
+          "color": "#38BDF8"
+        },
+        {
+          "id": "attention",
+          "name": "Multi-Head Attention",
+          "role": "Scaled Dot-Product Q·Kᵀ / √d",
+          "icon_key": "transformer_attention",
+          "color": "#8B5CF6"
+        },
+        {
+          "id": "tensor_core",
+          "name": "MMA Tensor Core",
+          "role": "Contextual Linear Projection",
+          "icon_key": "gpu_tensor_core",
+          "color": "#10B981"
+        }
+      ],
+      "traces": [
+        {
+          "step": 1,
+          "from_actor": "tokens",
+          "to_actor": "embedding",
+          "packet": "Tokens [X] → Dense Vector Space",
+          "badge": "TOKENS EMBEDDED",
+          "visualizer": {
+            "type": "attention_matrix",
+            "tokens": ["The", "neural", "attention"],
+            "dim": 768,
+            "scores": [0.72, 0.21, 0.07],
+            "active_head": 1
+          }
+        },
+        {
+          "step": 2,
+          "from_actor": "embedding",
+          "to_actor": "attention",
+          "packet": "Project Q = X·W_q, K = X·W_k, V = X·W_v",
+          "badge": "QKV PROJECTED",
+          "visualizer": {
+            "type": "attention_matrix",
+            "tokens": ["Q", "K", "V"],
+            "dim": 64,
+            "scores": [0.85, 0.12, 0.03],
+            "active_head": 2
+          }
+        },
+        {
+          "step": 3,
+          "from_actor": "attention",
+          "to_actor": "attention",
+          "packet": "Attention Weights = Softmax(Q·Kᵀ / √d)",
+          "badge": "SOFTMAX NORMALIZED",
+          "visualizer": {
+            "type": "attention_matrix",
+            "tokens": ["Softmax", "Scaled", "Weights"],
+            "dim": 64,
+            "scores": [0.91, 0.06, 0.03],
+            "active_head": 3
+          }
+        },
+        {
+          "step": 4,
+          "from_actor": "attention",
+          "to_actor": "tensor_core",
+          "packet": "Context Output = AttentionWeights × V",
+          "badge": "CONTEXT SYNTHESIZED",
+          "visualizer": {
+            "type": "attention_matrix",
+            "tokens": ["Context", "Tensors", "Ready"],
+            "dim": 768,
+            "scores": [0.95, 0.03, 0.02],
+            "active_head": 4
+          }
+        }
+      ]
+    },
+    "rag_vector_search": {
+      "id": "rag_vector_search",
+      "domain": "ai_ml",
+      "title": "RAG VECTOR KNOWLEDGE SEARCH",
+      "tag": "SEMANTIC RETRIEVAL TRACE",
+      "keywords": ["rag", "retrieval augmented", "vector search", "vector database", "semantic search", "embeddings search", "pinecone"],
+      "actors": [
+        {
+          "id": "user_agent",
+          "name": "Reasoning Agent",
+          "role": "Autonomous Task Orchestrator",
+          "icon_key": "llm_agent",
+          "color": "#06B6D4"
+        },
+        {
+          "id": "embed_model",
+          "name": "Dense Encoder",
+          "role": "Text Embedding Model (1536d)",
+          "icon_key": "embedding_matrix",
+          "color": "#38BDF8"
+        },
+        {
+          "id": "vector_db",
+          "name": "Vector Database",
+          "role": "HNSW k-NN Similarity Index",
+          "icon_key": "vector_database",
+          "color": "#10B981"
+        },
+        {
+          "id": "llm_core",
+          "name": "LLM Synthesis",
+          "role": "Grounded Output Generation",
+          "icon_key": "transformer_attention",
+          "color": "#8B5CF6"
+        }
+      ],
+      "traces": [
+        {
+          "step": 1,
+          "from_actor": "user_agent",
+          "to_actor": "embed_model",
+          "packet": "Query Prompt → Vector Embedder",
+          "badge": "QUERY ENCODED",
+          "visualizer": {
+            "type": "attention_matrix",
+            "tokens": ["Query", "Vector", "1536d"],
+            "scores": [0.88, 0.09, 0.03],
+            "active_head": 1
+          }
+        },
+        {
+          "step": 2,
+          "from_actor": "embed_model",
+          "to_actor": "vector_db",
+          "packet": "Cosine Similarity: k-NN Nearest Neighbors",
+          "badge": "INDEX SEARCHED",
+          "visualizer": {
+            "type": "attention_matrix",
+            "tokens": ["k-NN", "Score", "0.94"],
+            "scores": [0.94, 0.89, 0.82],
+            "active_head": 2
+          }
+        },
+        {
+          "step": 3,
+          "from_actor": "vector_db",
+          "to_actor": "llm_core",
+          "packet": "Top-3 Verified Context Chunks",
+          "badge": "CONTEXT RETRIEVED",
+          "visualizer": {
+            "type": "attention_matrix",
+            "tokens": ["Chunk 1", "Chunk 2", "Chunk 3"],
+            "scores": [0.95, 0.91, 0.85],
+            "active_head": 3
+          }
+        },
+        {
+          "step": 4,
+          "from_actor": "llm_core",
+          "to_actor": "user_agent",
+          "packet": "Grounded Factual Answer with Sources",
+          "badge": "ANSWER VERIFIED",
+          "visualizer": {
+            "type": "attention_matrix",
+            "tokens": ["Factual", "Answer", "0% Hallucination"],
+            "scores": [0.99, 0.01, 0.00],
+            "active_head": 4
+          }
+        }
+      ]
+    },
+    "pwm_motor_control": {
+      "id": "pwm_motor_control",
+      "domain": "electronics_embedded",
+      "title": "PWM MOTOR SPEED CONTROL",
+      "tag": "EMBEDDED POWER ELECTRONICS",
+      "keywords": ["pwm", "pulse width", "motor speed", "motor control", "duty cycle", "microcontroller", "mosfet", "h-bridge", "speed control", "motor"],
+      "actors": [
+        {
+          "id": "mcu",
+          "name": "Microcontroller (MCU)",
+          "role": "Timer Output Compare Unit",
+          "icon_key": "microcontroller_mcu",
+          "color": "#00E5FF"
+        },
+        {
+          "id": "pwm_gen",
+          "name": "PWM Generator",
+          "role": "Hardware Square Wave Generator",
+          "icon_key": "pwm_generator",
+          "color": "#F59E0B"
+        },
+        {
+          "id": "gate_driver",
+          "name": "MOSFET Gate Driver",
+          "role": "Fast Solid-State Switch",
+          "icon_key": "mosfet_transistor",
+          "color": "#10B981"
+        },
+        {
+          "id": "motor",
+          "name": "H-Bridge DC Motor",
+          "role": "Inductive Actuator Load",
+          "icon_key": "motor_driver",
+          "color": "#EC4899"
+        }
+      ],
+      "traces": [
+        {
+          "step": 1,
+          "from_actor": "mcu",
+          "to_actor": "pwm_gen",
+          "packet": "Timer Compare Register (CCR = 75% Duty)",
+          "badge": "TIMER PROGRAMMED",
+          "visualizer": {
+            "type": "pwm_wave",
+            "duty_cycle": 75,
+            "frequency": "20 kHz",
+            "voltage": "3.3V"
+          }
+        },
+        {
+          "step": 2,
+          "from_actor": "pwm_gen",
+          "to_actor": "gate_driver",
+          "packet": "Digital PWM Square Wave Pulses",
+          "badge": "PULSES EMITTED",
+          "visualizer": {
+            "type": "pwm_wave",
+            "duty_cycle": 75,
+            "frequency": "20 kHz",
+            "voltage": "5.0V"
+          }
+        },
+        {
+          "step": 3,
+          "from_actor": "gate_driver",
+          "to_actor": "motor",
+          "packet": "High-Current DC Rail Switching (12V / 4.5A)",
+          "badge": "POWER CONDUCTION",
+          "visualizer": {
+            "type": "pwm_wave",
+            "duty_cycle": 75,
+            "frequency": "20 kHz",
+            "voltage": "12.0V"
+          }
+        },
+        {
+          "step": 4,
+          "from_actor": "motor",
+          "to_actor": "mcu",
+          "packet": "Encoder Pulse Feedback (Target RPM: 2800)",
+          "badge": "SPEED REGULATED",
+          "visualizer": {
+            "type": "pwm_wave",
+            "duty_cycle": 75,
+            "frequency": "Closed Loop",
+            "voltage": "12.0V"
+          }
+        }
+      ]
+    },
+    "i2c_communication": {
+      "id": "i2c_communication",
+      "domain": "electronics_embedded",
+      "title": "I2C BUS SERIAL PROTOCOL",
+      "tag": "EMBEDDED BUS PROTOCOL TRACE",
+      "keywords": ["i2c", "spi", "bus", "sda", "scl", "two wire", "sensor bus", "peripheral communication", "serial"],
+      "actors": [
+        {
+          "id": "mcu_master",
+          "name": "MCU Master Controller",
+          "role": "I2C Bus Clock & Address Master",
+          "icon_key": "microcontroller_mcu",
+          "color": "#00E5FF"
+        },
+        {
+          "id": "bus",
+          "name": "SDA / SCL Bus Lines",
+          "role": "Open-Drain 4.7kΩ Pull-Up Lines",
+          "icon_key": "i2c_spi_bus",
+          "color": "#38BDF8"
+        },
+        {
+          "id": "adc_bridge",
+          "name": "ADC Signal Bridge",
+          "role": "Analog-to-Digital Sampler",
+          "icon_key": "adc_converter",
+          "color": "#6366F1"
+        },
+        {
+          "id": "sensor_slave",
+          "name": "Digital Sensor (0x48)",
+          "role": "Peripheral Target Device",
+          "icon_key": "sensor_node",
+          "color": "#14B8A6"
+        }
+      ],
+      "traces": [
+        {
+          "step": 1,
+          "from_actor": "mcu_master",
+          "to_actor": "bus",
+          "packet": "START Condition (SDA LOW while SCL HIGH)",
+          "badge": "START SIGNAL",
+          "visualizer": {
+            "type": "pwm_wave",
+            "duty_cycle": 50,
+            "frequency": "400 kHz",
+            "voltage": "3.3V"
+          }
+        },
+        {
+          "step": 2,
+          "from_actor": "bus",
+          "to_actor": "sensor_slave",
+          "packet": "7-Bit Address (0x48) + Write Bit [0]",
+          "badge": "SLAVE ADDRESSED",
+          "visualizer": {
+            "type": "pwm_wave",
+            "duty_cycle": 50,
+            "frequency": "400 kHz",
+            "voltage": "3.3V"
+          }
+        },
+        {
+          "step": 3,
+          "from_actor": "sensor_slave",
+          "to_actor": "bus",
+          "packet": "Slave Sends ACK Bit (SDA Pulled LOW on Clock 9)",
+          "badge": "ACKNOWLEDGED",
+          "visualizer": {
+            "type": "pwm_wave",
+            "duty_cycle": 50,
+            "frequency": "400 kHz",
+            "voltage": "3.3V"
+          }
+        },
+        {
+          "step": 4,
+          "from_actor": "sensor_slave",
+          "to_actor": "mcu_master",
+          "packet": "Data Byte Transferred (0x3F) + STOP",
+          "badge": "READ COMPLETED",
+          "visualizer": {
+            "type": "pwm_wave",
+            "duty_cycle": 50,
+            "frequency": "400 kHz",
+            "voltage": "3.3V"
+          }
+        }
+      ]
+    },
+    "cpu_cache_hierarchy": {
+      "id": "cpu_cache_hierarchy",
+      "domain": "cs_systems",
+      "title": "CPU MEMORY CACHE HIERARCHY",
+      "tag": "COMPUTER ARCHITECTURE TRACE",
+      "keywords": ["cache", "l1", "l2", "cpu cache", "cache miss", "cache hit", "memory hierarchy", "sram", "dram", "alu"],
+      "actors": [
+        {
+          "id": "cpu_alu",
+          "name": "CPU Execution Core",
+          "role": "Arithmetic Logic Unit (ALU)",
+          "icon_key": "cpu_alu",
+          "color": "#3B82F6"
+        },
+        {
+          "id": "l1_cache",
+          "name": "L1 High-Speed Cache",
+          "role": "32KB SRAM (0.5ns Latency)",
+          "icon_key": "l1_l2_cache",
+          "color": "#10B981"
+        },
+        {
+          "id": "l2_cache",
+          "name": "L2 / L3 Shared Cache",
+          "role": "Unified Cache Buffer",
+          "icon_key": "btree_database",
+          "color": "#8B5CF6"
+        },
+        {
+          "id": "dram",
+          "name": "DDR5 System RAM",
+          "role": "Main Memory (60ns Latency)",
+          "icon_key": "ram_memory",
+          "color": "#F59E0B"
+        }
+      ],
+      "traces": [
+        {
+          "step": 1,
+          "from_actor": "cpu_alu",
+          "to_actor": "l1_cache",
+          "packet": "Read Address 0x7FFF80 (Clock 1)",
+          "badge": "L1 TAG PROBED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "CACHE",
+            "flags": "L1_PROBE",
+            "port": 0,
+            "latency": "0.5ns"
+          }
+        },
+        {
+          "step": 2,
+          "from_actor": "l1_cache",
+          "to_actor": "l2_cache",
+          "packet": "L1 Cache MISS → Check Unified L2 Cache",
+          "badge": "L1 MISS / L2 PROBED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "CACHE",
+            "flags": "L1_MISS",
+            "port": 0,
+            "latency": "2.8ns"
+          }
+        },
+        {
+          "step": 3,
+          "from_actor": "l2_cache",
+          "to_actor": "dram",
+          "packet": "Refill 64-Byte Cache Line from RAM",
+          "badge": "LINE REFILLED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "MEM_BUS",
+            "flags": "BURST_64B",
+            "port": 0,
+            "latency": "58ns"
+          }
+        },
+        {
+          "step": 4,
+          "from_actor": "l1_cache",
+          "to_actor": "cpu_alu",
+          "packet": "Data Loaded into Target Register (RAX)",
+          "badge": "CYCLE COMPLETE",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "CORE",
+            "flags": "HIT_LOADED",
+            "port": 0,
+            "latency": "62ns"
+          }
+        }
+      ]
+    },
+    "docker_container_runtime": {
+      "id": "docker_container_runtime",
+      "domain": "cs_systems",
+      "title": "DOCKER OCI CONTAINER RUNTIME",
+      "tag": "OPERATING SYSTEMS & ISOLATION",
+      "keywords": ["docker", "container", "containerd", "runc", "cgroups", "namespaces", "oci", "virtualization", "isolation"],
+      "actors": [
+        {
+          "id": "client",
+          "name": "Docker CLI",
+          "role": "User Terminal Interface",
+          "icon_key": "web_browser",
+          "color": "#38BDF8"
+        },
+        {
+          "id": "dockerd",
+          "name": "Docker Engine Daemon",
+          "role": "REST API Controller",
+          "icon_key": "api_gateway",
+          "color": "#F59E0B"
+        },
+        {
+          "id": "containerd",
+          "name": "containerd / runc",
+          "role": "OCI Runtime Supervisor",
+          "icon_key": "docker_container",
+          "color": "#0284C7"
+        },
+        {
+          "id": "kernel",
+          "name": "Linux Kernel Core",
+          "role": "Namespaces & cgroups Isolation",
+          "icon_key": "os_kernel",
+          "color": "#8B5CF6"
+        }
+      ],
+      "traces": [
+        {
+          "step": 1,
+          "from_actor": "client",
+          "to_actor": "dockerd",
+          "packet": "POST /containers/create (nginx:alpine)",
+          "badge": "REQUEST PARSED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "DOCKER_API",
+            "flags": "CREATE_TASK",
+            "port": 2375,
+            "latency": "12ms"
+          }
+        },
+        {
+          "step": 2,
+          "from_actor": "dockerd",
+          "to_actor": "containerd",
+          "packet": "gRPC Task Create (Overlay2 Rootfs)",
+          "badge": "IMAGE UNPACKED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "gRPC",
+            "flags": "OVERLAY2",
+            "port": 0,
+            "latency": "45ms"
+          }
+        },
+        {
+          "step": 3,
+          "from_actor": "containerd",
+          "to_actor": "kernel",
+          "packet": "runc clone(PID, NET, MNT) + cgroups limit",
+          "badge": "NAMESPACES LOCKED",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "SYSCALL",
+            "flags": "CLONE_NEWPID",
+            "port": 0,
+            "latency": "68ms"
+          }
+        },
+        {
+          "step": 4,
+          "from_actor": "kernel",
+          "to_actor": "client",
+          "packet": "Isolated Process Active (PID 12480)",
+          "badge": "CONTAINER RUNNING",
+          "visualizer": {
+            "type": "protocol_header",
+            "protocol": "RUNTIME",
+            "flags": "STATUS_UP",
+            "port": 80,
+            "latency": "85ms"
+          }
+        }
+      ]
+    }
+  }
+}

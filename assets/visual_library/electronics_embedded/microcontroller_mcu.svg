@@ -1,0 +1,14 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- QFP / BGA Chip Body -->
+  <rect x="22" y="22" width="56" height="56" rx="6" fill="#0F172A" stroke="#00E5FF" stroke-width="3" />
+  <!-- Silicon Die Core -->
+  <rect x="36" y="36" width="28" height="28" rx="3" fill="#1E293B" stroke="#38BDF8" stroke-width="2" />
+  <circle cx="50" cy="50" r="6" fill="#00E5FF" />
+  <!-- Pin 1 Dot -->
+  <circle cx="29" cy="29" r="2.5" fill="#F59E0B" />
+  <!-- Gold Pins (Top/Bottom/Left/Right) -->
+  <path d="M 32 10 L 32 22 M 44 10 L 44 22 M 56 10 L 56 22 M 68 10 L 68 22" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M 32 78 L 32 90 M 44 78 L 44 90 M 56 78 L 56 90 M 68 78 L 68 90" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M 10 32 L 22 32 M 10 44 L 22 44 M 10 56 L 22 56 M 10 68 L 22 68" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M 78 32 L 90 32 M 78 44 L 90 44 M 78 56 L 90 56 M 78 68 L 90 68" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" />
+</svg>

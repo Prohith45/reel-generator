@@ -2,10 +2,13 @@
 # Git Ignore - Reel Generator Security & Large File Blocking
 # ============================================================================
 
-# Secrets & Credentials
+# Secrets & local env
 .env
 .env.*
+.env.vlm
 !.env.example
+*.key
+*.pem
 *client_secret*.json
 *credentials*.json
 token.json
@@ -21,13 +24,25 @@ config/*.local.yaml
 *.bin
 *.pth
 *.pt
+*.safetensors
 src/voice/models/
 language_converter/.hf_cache/
 supertonic/assets/
 supertonic/**/assets/
 
-# Generated Media, Caches & Databases
+# Heavy media, reference breakdowns, renders & caches
+refs/
 outputs/
+projects/*/renders/
+projects/*/voice.wav
+assets/sfx_cache/
+**/.hyperframes/
+.hyperframes/
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
 cache/
 .cache/
 scratch/
@@ -39,20 +54,18 @@ brag-output/
 *.db
 *.sqlite
 *.log
-*.mp4
-*.wav
-!assets/*.mp4
-!assets/**/*.mp4
-!assets/*.wav
-!assets/**/*.wav
+.ua/
 
-# Python & Environment
+# Python & Node environments
 venv/
 .venv/
 env/
+tools/**/.venv/
 __pycache__/
+*.pyc
 *.py[cod]
 *.pyo
+node_modules/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

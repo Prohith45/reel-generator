@@ -1,6 +1,6 @@
 """
 Subtitle Engine - Renders word-by-word karaoke-style subtitles
-with multiple animation styles on video frames.
+and 3-layer kinetic captions with chapter headers modeled on stepper_motor / iphone_keyboard.
 """
 
 import math
@@ -12,20 +12,28 @@ from PIL import Image, ImageDraw, ImageFont
 logger = logging.getLogger(__name__)
 
 
-def _get_font(font_family: str = "Arial", size: int = 48, bold: bool = True) -> ImageFont.FreeTypeFont:
-    """Load a font with fallbacks."""
+def _get_font(
+    font_family: str = "Arial",
+    size: int = 48,
+    bold: bool = True,
+    text: str = "",
+    language: str = "en"
+) -> ImageFont.FreeTypeFont:
+    """Load standard bold English font (Arial Bold / arialbd.ttf)."""
     font_names = []
     
     if bold:
         font_names.extend([
             f"{font_family} Bold", f"{font_family}bd",
             "arialbd.ttf", "Arial Bold.ttf",
+            r"C:\Windows\Fonts\arialbd.ttf",
             "calibrib.ttf", "seguisb.ttf",
         ])
     
     font_names.extend([
         f"{font_family}", f"{font_family}.ttf",
         "arial.ttf", "Arial.ttf",
+        r"C:\Windows\Fonts\arial.ttf",
         "calibri.ttf", "segoeui.ttf",
         "DejaVuSans-Bold.ttf", "DejaVuSans.ttf",
     ])
@@ -36,6 +44,13 @@ def _get_font(font_family: str = "Arial", size: int = 48, bold: bool = True) -> 
         except (OSError, IOError):
             continue
     
+    # Safe system font fallback
+    for fb in [r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\NirmalaB.ttf"]:
+        try:
+            return ImageFont.truetype(fb, size)
+        except Exception:
+            pass
+
     logger.warning(f"[Subtitle] Could not load font '{font_family}', using default")
     return ImageFont.load_default()
 
@@ -61,6 +76,368 @@ def _wrap_text(text: str, font: ImageFont.FreeTypeFont, max_width: int) -> List[
     return lines
 
 
+# ============================================================================
+# KINETIC 3-LAYER CAPTION & CHAPTER SYSTEM
+# ============================================================================
+
+def generate_kinetic_3layer_data(
+    sentence_timings: List[Dict[str, Any]],
+    chapter_cues: Optional[List[Dict[str, Any]]] = None,
+    default_topic: str = "HOW IT WORKS",
+) -> Dict[str, Any]:
+    """
+    Deconstructs sentence timings into:
+    1. Layer 1: Top chapter headers (persistent pill with cyan border)
+    2. Layer 2: Tight 1-2 word punchy kinetic caption chunks
+    3. SFX Events: Synchronized earshot sound triggers (whoosh, pop, ding, click) throttled to >= 0.45s
+    """
+    import re
+
+    # 1. Generate 1-2 word kinetic caption chunks
+    all_chunks = []
+    
+    for s_idx, sent in enumerate(sentence_timings):
+        text = sent.get("text", "")
+        # Clean tags
+        clean_text = re.sub(r'\[[a-zA-Z0-9]+\]', '', text).replace('[]', '').strip()
+        if not clean_text:
+            continue
+            
+        words = clean_text.split()
+        if not words:
+            continue
+            
+        s_start = float(sent.get("start", 0.0))
+        s_end = float(sent.get("end", s_start + 1.0))
+        s_dur = max(0.2, s_end - s_start)
+        
+        # Group words into 1-2 word chunks
+        word_groups = []
+        i = 0
+        while i < len(words):
+            # If 3 words remaining, make a 2 then a 1, or 1 then 2
+            rem = len(words) - i
+            if rem == 3:
+                word_groups.append([words[i], words[i+1]])
+                word_groups.append([words[i+2]])
+                i += 3
+            elif rem >= 2:
+                word_groups.append([words[i], words[i+1]])
+                i += 2
+            else:
+                word_groups.append([words[i]])
+                i += 1
+                
+        # Allocate proportional time based on character lengths
+        char_counts = [sum(len(w) for w in grp) for grp in word_groups]
+        total_chars = max(1, sum(char_counts))
+        
+        curr_t = s_start
+        for g_idx, grp in enumerate(word_groups):
+            grp_dur = (char_counts[g_idx] / total_chars) * s_dur
+            chunk_start = curr_t
+            chunk_end = curr_t + grp_dur
+            
+            all_chunks.append({
+                "words": grp,
+                "text": " ".join(grp),
+                "start": chunk_start,
+                "end": chunk_end,
+                "sentence_idx": s_idx,
+            })
+            curr_t = chunk_end
+            
+    # 2. Build or resolve Chapter Headers (Layer 1)
+    if chapter_cues and len(chapter_cues) > 0:
+        chapters = chapter_cues
+    else:
+        # Auto-derive 3 to 4 progressive chapters from the timeline
+        total_time = sentence_timings[-1].get("end", 12.0) if sentence_timings else 12.0
+        preset_headers = [
+            "THE CORE PRINCIPLE",
+            "HOW IT OPERATES",
+            "THE HIDDEN MECHANISM",
+            "KEY TAKEAWAY",
+        ]
+        num_chapters = min(len(preset_headers), max(2, int(total_time // 3.5)))
+        step = total_time / num_chapters
+        chapters = []
+        for c_i in range(num_chapters):
+            c_start = round(c_i * step, 2)
+            c_end = round((c_i + 1) * step, 2) if c_i < num_chapters - 1 else total_time
+            chapters.append({
+                "title": preset_headers[c_i % len(preset_headers)],
+                "start": c_start,
+                "end": c_end,
+            })
+            
+    # 3. Generate Synchronized SFX Events (Trimmed Rule: Chapter cuts + <=1 hero emphasis per beat, >=1.1s cooldown)
+    raw_sfx_events = []
+    
+    # Chapter header introductions -> "whoosh" / "ding" / "click"
+    for idx, ch in enumerate(chapters):
+        ch_sfx = ch.get("sfx")
+        if not ch_sfx:
+            if idx == 0:
+                ch_sfx = "whoosh"
+            elif idx == 1:
+                ch_sfx = "ding"
+            elif idx == len(chapters) - 1:
+                ch_sfx = "click"
+            else:
+                ch_sfx = "pop"
+                
+        raw_sfx_events.append({
+            "t": round(float(ch["start"]), 3),
+            "kind": ch_sfx,
+            "gain_db": -12.0,
+            "origin": f"chapter_{ch['title']}",
+            "priority": 10,
+        })
+        
+    # At most 1 hero emphasis hit per sentence/beat (numbers or key technical nouns)
+    EMPHASIS_KEYWORDS = {
+        "INVISIBLE", "EXPAND", "ALGORITHM", "PREDICTS", "NEVER", "MISS",
+        "THUMB", "ACCURACY", "SECRET", "TRICK", "TARGET", "PROBABILITY",
+        "CELL", "LOCK", "ROW", "COLUMN", "DATA", "BUS", "BILLIONS", "CYCLES", "ADDRESS", "PINPOINTING"
+    }
+    
+    has_explicit_hero = any("hero_sfx" in s for s in sentence_timings)
+
+    for sent in sentence_timings:
+        sent_start = float(sent.get("start", 0.0))
+        sent_end = float(sent.get("end", sent_start + 3.0))
+        words = sent.get("words", [])
+        
+        # Support explicit hero_sfx if declared on sentence/beat
+        if "hero_sfx" in sent and isinstance(sent["hero_sfx"], dict):
+            h_cfg = sent["hero_sfx"]
+            raw_sfx_events.append({
+                "t": round(float(h_cfg.get("t", (sent_start + sent_end) / 2)), 3),
+                "kind": h_cfg.get("kind", "ding"),
+                "gain_db": float(h_cfg.get("gain_db", -14.0)),
+                "origin": "explicit_hero_sfx",
+                "priority": 8,
+            })
+            continue
+
+        # Otherwise auto-detect 1 hero SFX if no explicit hero declared and sentence has enough room (>= 2.2s)
+        if not has_explicit_hero and (sent_end - sent_start) >= 2.2:
+            hero_word = None
+            for w in words:
+                w_text = w.get("word", "").strip().upper().strip(".,!?\"'")
+                if any(c.isdigit() for c in w_text) or w_text in EMPHASIS_KEYWORDS:
+                    w_t = float(w.get("start", 0.0))
+                    if (w_t - sent_start) >= 1.0 and (sent_end - w_t) >= 1.0:
+                        hero_word = w
+                        break
+                        
+            if hero_word:
+                w_t = float(hero_word.get("start", (sent_start + sent_end) / 2))
+                raw_sfx_events.append({
+                    "t": round(w_t, 3),
+                    "kind": "pop",
+                    "gain_db": -14.0,
+                    "origin": f"hero_{hero_word.get('word')}",
+                    "priority": 5,
+                })
+                
+    # Throttle so SFX never spam closer than 1.1s (enforcing 5-7 crisp hits total)
+    raw_sfx_events.sort(key=lambda x: (x["t"], -x.get("priority", 0)))
+    throttled_sfx = []
+    last_t = -999.0
+    for ev in raw_sfx_events:
+        t = ev["t"]
+        if (t - last_t) >= 1.1:
+            throttled_sfx.append({
+                "t": round(t, 3),
+                "kind": ev["kind"],
+                "gain_db": ev["gain_db"]
+            })
+            last_t = t
+            
+    return {
+        "chunks": all_chunks,
+        "chapters": chapters,
+        "sfx_events": throttled_sfx,
+    }
+
+
+def render_kinetic_3layer_frame(
+    frame: Image.Image,
+    current_time: float,
+    kinetic_data: Dict[str, Any],
+    config: Dict[str, Any],
+    return_rgba: bool = False,
+) -> Image.Image:
+    """
+    Renders the 3-Layer kinetic caption and chapter banner overlay onto a frame:
+    - Layer 1: Top Chapter Header (y = 10%–13%): Persistent uppercase banner in dark/cyan pill.
+    - Layer 2: 1-2 Word Punchy Kinetic Captions (y = 72%–76%): Scale-pop entrance, cyan keyword.
+    """
+    video_cfg = config.get("video", {})
+    sub_cfg = config.get("subtitles", {})
+    width = video_cfg.get("width", 1080)
+    height = video_cfg.get("height", 1920)
+    
+    overlay = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    
+    # ── LAYER 1: Top Chapter Header (y = 10%–13%) ──
+    chapters = kinetic_data.get("chapters", [])
+    active_chapter = None
+    for ch in chapters:
+        if ch["start"] <= current_time < ch["end"]:
+            active_chapter = ch
+            break
+            
+    if active_chapter:
+        ch_text = active_chapter.get("title", "").upper()
+        ch_font_size = int(sub_cfg.get("chapter_font_size", 34))
+        ch_font = _get_font(font_family="Arial", size=ch_font_size, bold=True)
+        
+        ch_bbox = ch_font.getbbox(ch_text)
+        ch_w = ch_bbox[2] - ch_bbox[0]
+        ch_h = ch_bbox[3] - ch_bbox[1]
+        
+        # Pill coordinates
+        pad_x = 28
+        pad_y = 12
+        pill_w = ch_w + (pad_x * 2)
+        pill_h = ch_h + (pad_y * 2)
+        
+        # Layer 1 top chapter header: y = 6.8% (~130px from top)
+        pos_y_ratio = sub_cfg.get("chapter_pos_y", 0.068)
+        pill_center_y = int(height * pos_y_ratio)
+        pill_x1 = (width - pill_w) // 2
+        pill_y1 = pill_center_y - (pill_h // 2)
+        pill_x2 = pill_x1 + pill_w
+        pill_y2 = pill_y1 + pill_h
+        
+        # Draw dark translucent cyan-bordered pill
+        # rgba(10, 18, 30, 0.85) -> (10, 18, 30, 217)
+        # border: 1px solid #00E5FF -> (0, 229, 255, 255)
+        pill_bg = (10, 18, 30, 217)
+        pill_border = (0, 229, 255, 255)
+        
+        draw.rounded_rectangle(
+            [pill_x1, pill_y1, pill_x2, pill_y2],
+            radius=12,
+            fill=pill_bg,
+            outline=pill_border,
+            width=1,
+        )
+        
+        # Draw Chapter Text in Pure White with subtle shadow
+        text_x = pill_x1 + pad_x
+        text_y = pill_y1 + pad_y - 2
+        draw.text((text_x + 1, text_y + 1), ch_text, font=ch_font, fill=(0, 0, 0, 180))
+        draw.text((text_x, text_y), ch_text, font=ch_font, fill=(255, 255, 255, 255))
+        
+    # ── LAYER 2: Punchy 1-2 Word Kinetic Captions (y = 72%–76%) ──
+    chunks = kinetic_data.get("chunks", [])
+    active_chunk = None
+    for chunk in chunks:
+        if chunk["start"] <= current_time < chunk["end"]:
+            active_chunk = chunk
+            break
+            
+    if active_chunk:
+        words = active_chunk.get("words", [])
+        chunk_start = active_chunk.get("start", 0.0)
+        chunk_elapsed = current_time - chunk_start
+        
+        # Scale-pop entrance within first 0.08s
+        base_size = int(sub_cfg.get("font_size", 68) * 1.05)
+        if chunk_elapsed < 0.08:
+            scale_factor = 1.0 + 0.12 * (1.0 - (chunk_elapsed / 0.08))
+            effective_font_size = int(base_size * scale_factor)
+        else:
+            effective_font_size = base_size
+            
+        cap_font = _get_font(font_family="Arial", size=effective_font_size, bold=True)
+        
+        # Measure words and draw with outline and optional cyan keyword highlight
+        word_render_data = []
+        total_width = 0
+        space_width = cap_font.getbbox(" ")[2] - cap_font.getbbox(" ")[0]
+        
+        for w_idx, w in enumerate(words):
+            bbox = cap_font.getbbox(w)
+            w_w = bbox[2] - bbox[0]
+            w_h = bbox[3] - bbox[1]
+            # Second word or words with numbers/capitalization highlighted in cyan
+            is_highlight = (len(words) > 1 and w_idx == 1) or any(c.isupper() or c.isdigit() for c in w)
+            color = (0, 229, 255, 255) if is_highlight else (255, 255, 255, 255)
+            word_render_data.append({
+                "word": w,
+                "width": w_w,
+                "height": w_h,
+                "color": color,
+            })
+            total_width += w_w
+            if w_idx < len(words) - 1:
+                total_width += space_width
+                
+        # Layer 2 position: y = 67%–70% (default 0.68)
+        cap_pos_y_ratio = sub_cfg.get("caption_pos_y", 0.68)
+        center_y = int(height * cap_pos_y_ratio)
+
+        # Constrain caption width so text never collides with bottom-right host container
+        max_caption_width = int(sub_cfg.get("max_caption_width", 680))
+        if total_width > max_caption_width:
+            shrink_ratio = max_caption_width / max(1, total_width)
+            effective_font_size = max(36, int(effective_font_size * shrink_ratio))
+            cap_font = _get_font(font_family="Arial", size=effective_font_size, bold=True)
+            # Re-measure words
+            total_width = 0
+            space_width = cap_font.getbbox(" ")[2] - cap_font.getbbox(" ")[0]
+            for item in word_render_data:
+                bbox = cap_font.getbbox(item["word"])
+                item["width"] = bbox[2] - bbox[0]
+                item["height"] = bbox[3] - bbox[1]
+                total_width += item["width"]
+            total_width += space_width * (len(word_render_data) - 1)
+
+        # Center horizontally, but ensure right boundary stays safely clear of host safe zone (x <= 750)
+        start_x = (width - total_width) // 2
+        if start_x + total_width > 750:
+            start_x = max(60, 750 - total_width)
+        curr_x = start_x
+        
+        outline_w = 4
+        outline_color = (0, 0, 0, 255)
+        
+        for item in word_render_data:
+            w_str = item["word"]
+            w_col = item["color"]
+            w_y = center_y - (item["height"] // 2)
+            
+            # Thick black outline
+            for ox in range(-outline_w, outline_w + 1):
+                for oy in range(-outline_w, outline_w + 1):
+                    if ox == 0 and oy == 0:
+                        continue
+                    draw.text((curr_x + ox, w_y + oy), w_str, font=cap_font, fill=outline_color)
+                    
+            # Primary colored word
+            draw.text((curr_x, w_y), w_str, font=cap_font, fill=w_col)
+            curr_x += item["width"] + space_width
+
+    if return_rgba:
+        return overlay
+        
+    if frame.mode != 'RGBA':
+        frame = frame.convert('RGBA')
+        
+    frame = Image.alpha_composite(frame, overlay)
+    return frame.convert('RGB')
+
+
+# ============================================================================
+# STANDARD / DISPATCH SUBTITLE RENDERER
+# ============================================================================
+
 def render_subtitle_frame(
     frame: Image.Image,
     sentence_data: Dict,
@@ -69,20 +446,22 @@ def render_subtitle_frame(
     return_rgba: bool = False,
 ) -> Image.Image:
     """
-    Render subtitles onto a video frame with karaoke highlighting.
-    
-    Args:
-        frame: PIL Image frame to render on
-        sentence_data: Dict with 'text', 'words', 'start', 'end'
-        current_time: Current timestamp in seconds
-        config: Subtitle config from config.yaml
-        
-    Returns:
-        Frame with subtitles rendered
+    Render subtitles onto a video frame with karaoke highlighting or kinetic 3-layer mode.
     """
     sub_cfg = config.get("subtitles", {})
-    video_cfg = config.get("video", {})
+    mode = sub_cfg.get("mode", "karaoke")
     
+    # If kinetic 3-layer mode or data is active, dispatch to 3-layer renderer
+    if mode == "kinetic_3layer" and "kinetic_data" in sentence_data:
+        return render_kinetic_3layer_frame(
+            frame=frame,
+            current_time=current_time,
+            kinetic_data=sentence_data["kinetic_data"],
+            config=config,
+            return_rgba=return_rgba,
+        )
+        
+    video_cfg = config.get("video", {})
     width = video_cfg.get("width", 1080)
     height = video_cfg.get("height", 1920)
     
@@ -94,25 +473,22 @@ def render_subtitle_frame(
     font_family = sub_cfg.get("font_family", "Arial")
     font_size = int(sub_cfg.get("font_size", 48) * 1.12)
     font_bold = sub_cfg.get("font_bold", True)
-    
+
     # Colors
     text_color = tuple(sub_cfg.get("text_color", [255, 255, 255]))
-    highlight_color = tuple(sub_cfg.get("highlight_color", [0, 191, 255]))
+    highlight_color = tuple(sub_cfg.get("highlight_color", [0, 229, 255]))
     outline_color = tuple(sub_cfg.get("outline_color", [0, 0, 0]))
     outline_width = sub_cfg.get("outline_width", 3)
     
     # Background
     bg_enabled = sub_cfg.get("bg_enabled", True)
-    bg_color = tuple(sub_cfg.get("bg_color", [0, 0, 0]))
-    bg_opacity = sub_cfg.get("bg_opacity", 0.65)
-    bg_padding = sub_cfg.get("bg_padding", [15, 25, 15, 25])
+    bg_color = tuple(sub_cfg.get("bg_color", [10, 14, 22]))
+    bg_opacity = sub_cfg.get("bg_opacity", 0.88)
+    bg_padding = list(sub_cfg.get("bg_padding", [15, 25, 15, 25]))
     bg_corner_radius = sub_cfg.get("bg_corner_radius", 12)
     
     # Karaoke
     karaoke_enabled = sub_cfg.get("karaoke_enabled", True)
-    words_per_line = sub_cfg.get("words_per_line", 6)
-    
-    # Animation
     entrance_anim = sub_cfg.get("entrance_animation", "fade_up")
     
     text = sentence_data.get("text", "")
@@ -149,7 +525,7 @@ def render_subtitle_frame(
     current_word_index = int(progress * len(words)) if karaoke_enabled else -1
     current_word_index = min(max(0, current_word_index), len(words) - 1)
     
-    # Group words into chunks of maximum 45-50 characters per screen or sentence boundaries
+    # Group words into chunks
     max_char_len = 48
     chunks = []
     current_chunk_words = []
@@ -189,6 +565,37 @@ def render_subtitle_frame(
             "start_idx": start_idx,
             "end_idx": len(words)
         })
+
+    # Clean single-word orphan chunks
+    cleaned_chunks = []
+    for c in chunks:
+        if cleaned_chunks and len(c["words"]) == 1:
+            prev = cleaned_chunks[-1]
+            if len(prev["words"]) >= 3:
+                shift_word = prev["words"].pop()
+                prev["end_idx"] -= 1
+                c["words"].insert(0, shift_word)
+                c["start_idx"] -= 1
+                cleaned_chunks.append(c)
+            else:
+                prev["words"].extend(c["words"])
+                prev["end_idx"] = c["end_idx"]
+        else:
+            cleaned_chunks.append(c)
+
+    if len(cleaned_chunks) > 1 and len(cleaned_chunks[-1]["words"]) == 1:
+        prev = cleaned_chunks[-2]
+        if len(prev["words"]) >= 3:
+            shift_word = prev["words"].pop()
+            prev["end_idx"] -= 1
+            cleaned_chunks[-1]["words"].insert(0, shift_word)
+            cleaned_chunks[-1]["start_idx"] -= 1
+        else:
+            last = cleaned_chunks.pop()
+            prev["words"].extend(last["words"])
+            prev["end_idx"] = last["end_idx"]
+
+    chunks = cleaned_chunks if cleaned_chunks else chunks
         
     selected_chunk = chunks[0]
     for chunk in chunks:
@@ -198,66 +605,45 @@ def render_subtitle_frame(
             
     chunk_words = selected_chunk["words"]
     start_idx = selected_chunk["start_idx"]
-    end_idx = selected_chunk["end_idx"]
     chunk_text = " ".join(chunk_words)
     
-    # Load font
-    font = _get_font(font_family, font_size, font_bold)
+    font = _get_font(font_family, font_size, font_bold, text=chunk_text, language="en")
     max_text_width = int(width * max_width_ratio)
     
     if not chunk_words:
         return Image.new('RGBA', frame.size, (0, 0, 0, 0)) if return_rgba else frame
     
     lines = _wrap_text(chunk_text, font, max_text_width)
-    
-    # Create overlay for rendering
     overlay = Image.new('RGBA', frame.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
     
-    # Calculate text dimensions
     line_height = font_size + 8
     total_text_height = len(lines) * line_height
-    
-    # Position
     text_y = int(height * pos_y_ratio) - total_text_height // 2
     
-    # Entrance animation calculations
-    anim_progress = min(1.0, elapsed / 0.3) if elapsed >= 0 else 0  # 0.3s entrance
-    exit_progress = min(1.0, (end_time - current_time) / 0.3)       # 0.3s exit
+    anim_progress = min(1.0, elapsed / 0.3) if elapsed >= 0 else 0
+    exit_progress = min(1.0, (end_time - current_time) / 0.3)
     
-    alpha_multiplier = 1.0
     y_offset = 0
-    
     if entrance_anim == "fade_up":
-        alpha_multiplier = anim_progress * exit_progress
-        y_offset = int((1 - anim_progress) * 30)  # Slide up from 30px below
-    elif entrance_anim == "pop_in":
-        scale = 0.5 + 0.5 * anim_progress
-        alpha_multiplier = anim_progress * exit_progress
-    elif entrance_anim == "slide_left":
-        x_shift = int((1 - anim_progress) * width * 0.3)
-        alpha_multiplier = exit_progress
-    elif entrance_anim == "typewriter":
-        alpha_multiplier = exit_progress
-    
+        y_offset = int((1 - anim_progress) * 30)
     text_y += y_offset
     
     # Draw background box
-    if bg_enabled and alpha_multiplier > 0.1:
-        # Calculate total text bounds
+    if bg_enabled and lines:
         max_line_width = 0
         for line in lines:
             bbox = font.getbbox(line)
             line_w = bbox[2] - bbox[0]
             max_line_width = max(max_line_width, line_w)
         
-        pad = bg_padding  # [top, right, bottom, left]
+        pad = bg_padding
         bg_x1 = (width - max_line_width) // 2 - pad[3]
         bg_y1 = text_y - pad[0]
         bg_x2 = (width + max_line_width) // 2 + pad[1]
         bg_y2 = text_y + total_text_height + pad[2]
         
-        bg_alpha = int(255 * bg_opacity * alpha_multiplier)
+        bg_alpha = int(255 * bg_opacity)
         bg_rgba = bg_color + (bg_alpha,)
         
         draw.rounded_rectangle(
@@ -268,60 +654,43 @@ def render_subtitle_frame(
     
     # Draw text with karaoke highlighting
     word_index = start_idx
-    # current_word_index is already calculated above
     
     for line_idx, line in enumerate(lines):
         y_pos = text_y + line_idx * line_height
         line_words = line.split()
         
-        # Calculate line width for centering
         bbox = font.getbbox(line)
         line_width = bbox[2] - bbox[0]
         x_start = (width - line_width) // 2
         
         if karaoke_enabled:
-            # Render word by word with highlighting
             x_pos = x_start
             for word in line_words:
                 word_display = word + " "
                 word_bbox = font.getbbox(word_display)
                 word_width = word_bbox[2] - word_bbox[0]
                 
-                # Determine color
                 is_current = word_index == current_word_index
-                is_spoken = word_index <= current_word_index
+                color = highlight_color if is_current else (255, 255, 255)
                 
-                if is_current:
-                    color = highlight_color
-                elif is_spoken:
-                    color = text_color
-                else:
-                    # Slightly dimmed for unspoken words
-                    color = tuple(max(0, c - 40) for c in text_color)
-                
-                text_alpha = int(255 * alpha_multiplier)
+                text_alpha = 255
                 color_rgba = color + (text_alpha,)
                 outline_rgba = outline_color + (text_alpha,)
                 
-                # Draw outline
                 for ox in range(-outline_width, outline_width + 1):
                     for oy in range(-outline_width, outline_width + 1):
                         if ox == 0 and oy == 0:
                             continue
                         draw.text((x_pos + ox, y_pos + oy), word_display, font=font, fill=outline_rgba)
                 
-                # Draw text
                 draw.text((x_pos, y_pos), word_display, font=font, fill=color_rgba)
-                
                 x_pos += word_width
                 word_index += 1
         else:
-            # Simple rendering without karaoke
-            text_alpha = int(255 * alpha_multiplier)
+            text_alpha = 255
             color_rgba = text_color + (text_alpha,)
             outline_rgba = outline_color + (text_alpha,)
             
-            # Draw outline
             for ox in range(-outline_width, outline_width + 1):
                 for oy in range(-outline_width, outline_width + 1):
                     if ox == 0 and oy == 0:
@@ -333,10 +702,8 @@ def render_subtitle_frame(
     if return_rgba:
         return overlay
 
-    # Composite overlay onto frame
     if frame.mode != 'RGBA':
         frame = frame.convert('RGBA')
     
     frame = Image.alpha_composite(frame, overlay)
-    
     return frame.convert('RGB')

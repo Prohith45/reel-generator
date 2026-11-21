@@ -1,0 +1,8 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Security Shield & Brick Wall -->
+  <path d="M 50 10 L 84 24 C 84 60 50 88 50 88 C 50 88 16 60 16 24 Z" fill="#1E1B2E" stroke="#F43F5E" stroke-width="3" />
+  <line x1="28" y1="36" x2="72" y2="36" stroke="#FB7185" stroke-width="2" />
+  <line x1="24" y1="50" x2="76" y2="50" stroke="#FB7185" stroke-width="2" />
+  <line x1="32" y1="64" x2="68" y2="64" stroke="#FB7185" stroke-width="2" />
+  <circle cx="50" cy="48" r="8" fill="#F43F5E" />
+</svg>

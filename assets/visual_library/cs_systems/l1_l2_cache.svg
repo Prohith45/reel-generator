@@ -1,0 +1,8 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <rect x="12" y="14" width="76" height="72" rx="8" fill="#0F172A" stroke="#10B981" stroke-width="3" />
+  <!-- Fast SRAM Cache Blocks -->
+  <rect x="20" y="24" width="60" height="20" rx="4" fill="#1E293B" stroke="#34D399" stroke-width="1.5" />
+  <text x="32" y="38" font-family="monospace" font-size="10" font-weight="900" fill="#34D399">L1$ (0.5ns)</text>
+  <rect x="20" y="52" width="60" height="24" rx="4" fill="#1E293B" stroke="#059669" stroke-width="1.5" />
+  <text x="32" y="68" font-family="monospace" font-size="10" font-weight="900" fill="#6EE7B7">L2$ (2.8ns)</text>
+</svg>

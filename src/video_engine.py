@@ -13,6 +13,7 @@ import math
 import random
 import logging
 import time
+import subprocess
 from pathlib import Path
 from typing import Dict, List, Optional, Any, Tuple
 
@@ -22,6 +23,47 @@ from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
+
+_NVENC_AVAILABLE: Optional[bool] = None
+
+def is_nvenc_available() -> bool:
+    """Check if ffmpeg supports h264_nvenc hardware acceleration."""
+    global _NVENC_AVAILABLE
+    if _NVENC_AVAILABLE is not None:
+        return _NVENC_AVAILABLE
+    try:
+        res = subprocess.run(["ffmpeg", "-encoders"], capture_output=True, text=True, timeout=5)
+        _NVENC_AVAILABLE = "h264_nvenc" in (res.stdout or "")
+    except Exception:
+        _NVENC_AVAILABLE = False
+    return _NVENC_AVAILABLE
+
+
+def get_video_encoder_settings(video_cfg: Dict[str, Any]) -> Tuple[str, List[str], str, int]:
+    """
+    Returns (codec, ffmpeg_params, preset, threads).
+    Prioritizes h264_nvenc with fast GPU presets (-preset p4 -rc vbr -cq 23 -b:v 8000k),
+    threads=2, and falls back to libx264 if NVENC is unavailable.
+    """
+    requested_codec = video_cfg.get("codec", "h264_nvenc")
+    threads = video_cfg.get("threads", 2)
+    bitrate = video_cfg.get("bitrate", "8000k")
+    nvenc_preset = video_cfg.get("preset", "p4")
+    
+    if requested_codec == "h264_nvenc" or is_nvenc_available():
+        if is_nvenc_available():
+            return (
+                "h264_nvenc",
+                ["-rc", "vbr", "-cq", "23", "-b:v", bitrate],
+                nvenc_preset,
+                threads,
+            )
+    return (
+        "libx264",
+        ["-crf", "18"],
+        video_cfg.get("preset", "medium"),
+        threads,
+    )
 
 
 # ============================================================================
@@ -246,12 +288,10 @@ def _apply_fade_scale(
     scale_start = style_cfg.get("scale_start", 1.05)
     scale_end = style_cfg.get("scale_end", 1.0)
     
-    # Fade in/out
+    # Fade in only at clip start (never fade out to black between images)
     alpha = 1.0
     if progress < fade_dur:
         alpha = progress / fade_dur
-    elif progress > (1.0 - fade_dur):
-        alpha = (1.0 - progress) / fade_dur
     alpha = max(0.0, min(1.0, alpha))
     
     # Scale
@@ -382,6 +422,10 @@ def compose_video(
     language: str = "en",
     overlay_path: Optional[str] = None,
     topic: Optional[str] = None,
+    master_visual_path: Optional[str] = None,
+    sfx_events: Optional[List[Dict[str, Any]]] = None,
+    music_path: Optional[str] = None,
+    chapter_cues: Optional[List[Dict[str, Any]]] = None,
 ) -> Optional[str]:
     """
     Compose the final reel video.
@@ -410,6 +454,32 @@ def compose_video(
     height = video_cfg.get("height", 1920)
     fps = video_cfg.get("fps", 30)
     
+    # ── earshot Procedural SFX & Music Mixing Hook ──
+    sub_mode = config.get("subtitles", {}).get("mode", "karaoke")
+    k_data = None
+    if sub_mode == "kinetic_3layer":
+        from src.subtitle_engine import generate_kinetic_3layer_data
+        k_data = generate_kinetic_3layer_data(sentence_timings, chapter_cues, default_topic=topic or "HOW IT WORKS")
+        if not sfx_events:
+            sfx_events = k_data.get("sfx_events", [])
+
+    if sfx_events and os.path.exists(audio_path):
+        try:
+            from src.sfx_engine import mix_sfx_and_music
+            mixed_audio_path = str(Path(output_path).parent / f"mixed_{Path(audio_path).name}")
+            eff_music = music_path or config.get("music", {}).get("path")
+            music_duck = float(config.get("music", {}).get("duck_db", -22.0))
+            audio_path = mix_sfx_and_music(
+                voice_wav=audio_path,
+                sfx_events=sfx_events,
+                output_wav=mixed_audio_path,
+                music_path=eff_music,
+                music_duck_db=music_duck,
+            )
+            logger.info(f"[Composer] Mixed {len(sfx_events)} earshot SFX hits into audio: {audio_path}")
+        except Exception as sfx_err:
+            logger.warning(f"[Composer] earshot SFX mixing failed: {sfx_err}. Using original audio.")
+
     # Load audio
     try:
         audio_clip = AudioFileClip(audio_path)
@@ -491,6 +561,101 @@ def compose_video(
     
     logger.info(f"[Composer] Audio duration: {total_duration:.1f}s")
     
+    # ── STANDALONE MASTER PIPELINES (blender_3d & motion_25d) ──
+    # Bypasses image scraping, B-roll fetching, cartoon intros, and Oggy overlays completely.
+    # Composites continuous master visual track + audio + karaoke subtitles directly.
+    visual_mode = config.get("video", {}).get("visual_mode", "hybrid")
+
+    if visual_mode in ("blender_3d", "motion_25d") or master_visual_path:
+        logger.info(f"[Composer] Standalone master visual mode active: '{visual_mode}' (Duration: {total_duration:.2f}s)")
+        
+        # Build master visual track if not already supplied
+        if not master_visual_path or not os.path.exists(master_visual_path):
+            if visual_mode == "blender_3d":
+                from src.blender_3d_engine import build_blender_3d_video
+                logger.info("[Composer] Building master 3D animation (CAD/Data Stage) via Blender...")
+                master_visual_path = build_blender_3d_video(
+                    topic=topic or "Engineering",
+                    sentence_timings=sentence_timings,
+                    duration=total_duration,
+                    config=config,
+                    output_dir=str(Path(output_path).parent),
+                    model_flag=config.get("blender", {}).get("model_path"),
+                )
+            elif visual_mode == "motion_25d":
+                from src.motion_25d_engine import build_motion_25d_video
+                logger.info("[Composer] Building master continuous 2.5D scene via HyperFrames Code-Gen...")
+                master_visual_path = build_motion_25d_video(
+                    topic=topic or "Engineering",
+                    sentence_timings=sentence_timings,
+                    duration=total_duration,
+                    config=config,
+                    output_dir=str(Path(output_path).parent),
+                )
+
+        if master_visual_path and os.path.exists(master_visual_path) and os.path.getsize(master_visual_path) > 0:
+            logger.info(f"[Composer] Assembling standalone master reel with: {master_visual_path}")
+            master_clip = VideoFileClip(master_visual_path).without_audio()
+            
+            # Duration match
+            if master_clip.duration >= total_duration:
+                master_clip = master_clip.subclipped(0, total_duration) if hasattr(master_clip, "subclipped") else master_clip.subclip(0, total_duration)
+            else:
+                master_clip = master_clip.with_duration(total_duration) if hasattr(master_clip, "with_duration") else master_clip.set_duration(total_duration)
+
+            # Fit 1080x1920
+            if master_clip.w != width or master_clip.h != height:
+                master_clip = master_clip.resized((width, height)) if hasattr(master_clip, "resized") else master_clip.resize((width, height))
+
+            # Subtitle overlay (Karaoke or 3-Layer Kinetic)
+            dummy_sub_frame = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+            def make_standalone_sub_frame(t):
+                if k_data:
+                    from src.subtitle_engine import render_kinetic_3layer_frame
+                    sub_img = render_kinetic_3layer_frame(dummy_sub_frame, t, k_data, config, return_rgba=True)
+                    return np.array(sub_img)
+                current_sentence = None
+                for sent_data in sentence_timings:
+                    if sent_data["start"] <= t < sent_data["end"]:
+                        current_sentence = sent_data
+                        break
+                if current_sentence:
+                    sub_img = render_subtitle_frame(dummy_sub_frame, current_sentence, t, config, return_rgba=True)
+                    return np.array(sub_img)
+                return np.zeros((height, width, 4), dtype=np.uint8)
+
+            subtitle_clip = VideoClip(make_standalone_sub_frame, duration=total_duration)
+            comp = CompositeVideoClip([master_clip, subtitle_clip], size=(width, height))
+            final_clip = comp.with_duration(total_duration) if hasattr(comp, "with_duration") else comp.set_duration(total_duration)
+            final_clip = final_clip.with_audio(audio_clip) if hasattr(final_clip, "with_audio") else final_clip.set_audio(audio_clip)
+
+            codec, ff_params, preset, threads = get_video_encoder_settings(video_cfg)
+            logger.info(f"[Composer] Writing standalone video directly to: {output_path} (codec: {codec}, threads: {threads})")
+            final_clip.write_videofile(
+                output_path,
+                fps=fps,
+                codec=codec,
+                audio_codec=video_cfg.get("audio_codec", "aac"),
+                bitrate=video_cfg.get("bitrate", "8000k"),
+                preset=preset,
+                ffmpeg_params=ff_params,
+                threads=threads,
+                logger="bar"
+            )
+
+            try:
+                master_clip.close()
+                subtitle_clip.close()
+                final_clip.close()
+                audio_clip.close()
+            except Exception:
+                pass
+
+            logger.info(f"[Composer] Standalone master video successfully composed: {output_path}")
+            return output_path
+        else:
+            logger.warning(f"[Composer] Master visual generation for '{visual_mode}' did not return a valid video. Falling back to base image compositor.")
+    
     # Load background
     bg_path = config.get("background", {}).get("image_path", "assets/templates/background.jpeg")
     if not os.path.isabs(bg_path):
@@ -512,89 +677,106 @@ def compose_video(
     
     # Build timeline: which image shows when
     image_timeline = []  # List of (start, end, image_path) tuples
+    visual_mode = config.get("video", {}).get("visual_mode", "hybrid")
+    is_full_hyperframes = (visual_mode == "hyperframes_full")
     
-    for sent_idx, sent_data in enumerate(sentence_timings):
-        sent_start = sent_data["start"]
-        sent_end = sent_data["end"]
-        sent_duration = sent_end - sent_start
+    if is_full_hyperframes:
+        logger.info(f"[Composer] Full HyperFrames mode active: 1:1 direct sentence-to-scene mapping for {len(sentence_timings)} sentences.")
+        for sent_idx, sent_data in enumerate(sentence_timings):
+            sent_start = sent_data["start"]
+            sent_end = sent_data["end"]
+            if sent_end - sent_start <= 0:
+                continue
+            image_timeline.append({
+                "start": sent_start,
+                "end": sent_end,
+                "path": "",
+                "sentence_idx": sent_idx,
+            })
+    else:
         
-        if sent_duration <= 0:
-            continue
+        for sent_idx, sent_data in enumerate(sentence_timings):
+            sent_start = sent_data["start"]
+            sent_end = sent_data["end"]
+            sent_duration = sent_end - sent_start
             
-        img_path = image_map.get(sent_idx)
-        if img_path:
-            img_path = os.path.abspath(img_path)
-            
-        # Add check: if image path does not exist, trigger a copy of technical_fallback.jpg
-        if not img_path or not os.path.exists(img_path):
-            logger.error(f"CRITICAL IMAGE MISSING: Image for sentence {sent_idx} does not exist: {img_path}")
-            
-            fallback_src = os.path.abspath(os.path.join(PROJECT_ROOT, "assets", "templates", "technical_fallback.jpg"))
-            if not os.path.exists(fallback_src):
-                os.makedirs(os.path.dirname(fallback_src), exist_ok=True)
-                # Locally imported PIL removed to fix NameError closure
-                fallback_img = Image.new("RGB", (width, height), (20, 24, 33))
-                draw = ImageDraw.Draw(fallback_img)
-                # Draw grid lines for high-quality technical look
-                for grid_x in range(0, width, 80):
-                    draw.line([(grid_x, 0), (grid_x, height)], fill=(40, 50, 70), width=1)
-                for grid_y in range(0, height, 80):
-                    draw.line([(0, grid_y), (width, grid_y)], fill=(40, 50, 70), width=1)
-                fallback_img.save(fallback_src, "JPEG")
-                logger.info(f"[Composer] Generated technical fallback template at {fallback_src}")
+            if sent_duration <= 0:
+                continue
                 
-            img_dir = os.path.dirname(os.path.abspath(audio_path))
-            fallback_dest = os.path.abspath(os.path.join(img_dir, f"technical_fallback_{sent_idx}.jpg"))
-            import shutil
-            try:
-                shutil.copy(fallback_src, fallback_dest)
-                img_path = fallback_dest
-                logger.info(f"[Composer] Handled missing image for sentence {sent_idx} using copy of technical fallback: {fallback_dest}")
-            except Exception as e:
-                logger.error(f"[Composer] Failed to copy technical fallback: {e}")
-                img_path = fallback_src
+            img_path = image_map.get(sent_idx)
+            if img_path:
+                img_path = os.path.abspath(img_path)
                 
-        # Timeline duration bounds enforcement: min = 3s, preferred = 4s, max = 6s
-        if sent_duration < 3.0 and len(image_timeline) > 0:
-            # Merge with previous concept visually (reuse the previous image)
-            image_timeline[-1]["end"] = sent_end
-            logger.info(f"[Composer] Segment {sent_idx} duration ({sent_duration:.2f}s) < 3.0s: Merged with previous slot (new end: {sent_end:.2f}s)")
-        else:
-            # Check if duration > 6.0s
-            if sent_duration > 6.0:
-                # Split duration to prevent static screen
-                N = 1
-                while sent_duration / N > 6.0:
-                    N += 1
-                seg_len = sent_duration / N
-                logger.info(f"[Composer] Segment {sent_idx} duration ({sent_duration:.2f}s) > 6.0s: Splitting into {N} slots of {seg_len:.2f}s each")
+            # Add check: if image path does not exist, trigger a copy of technical_fallback.jpg
+            if not img_path or not os.path.exists(img_path):
+                logger.error(f"CRITICAL IMAGE MISSING: Image for sentence {sent_idx} does not exist: {img_path}")
                 
-                for j in range(N):
-                    slot_start = sent_start + j * seg_len
-                    slot_end = slot_start + seg_len
-                    if j == N - 1:
-                        slot_end = sent_end
-                        
-                    if j == 0:
-                        path_to_use = img_path
-                    else:
-                        path_to_use = get_supporting_image(sent_idx, image_map, config)
-                        
+                fallback_src = os.path.abspath(os.path.join(PROJECT_ROOT, "assets", "templates", "technical_fallback.jpg"))
+                if not os.path.exists(fallback_src):
+                    os.makedirs(os.path.dirname(fallback_src), exist_ok=True)
+                    # Locally imported PIL removed to fix NameError closure
+                    fallback_img = Image.new("RGB", (width, height), (20, 24, 33))
+                    draw = ImageDraw.Draw(fallback_img)
+                    # Draw grid lines for high-quality technical look
+                    for grid_x in range(0, width, 80):
+                        draw.line([(grid_x, 0), (grid_x, height)], fill=(40, 50, 70), width=1)
+                    for grid_y in range(0, height, 80):
+                        draw.line([(0, grid_y), (width, grid_y)], fill=(40, 50, 70), width=1)
+                    fallback_img.save(fallback_src, "JPEG")
+                    logger.info(f"[Composer] Generated technical fallback template at {fallback_src}")
+                    
+                img_dir = os.path.dirname(os.path.abspath(audio_path))
+                fallback_dest = os.path.abspath(os.path.join(img_dir, f"technical_fallback_{sent_idx}.jpg"))
+                import shutil
+                try:
+                    shutil.copy(fallback_src, fallback_dest)
+                    img_path = fallback_dest
+                    logger.info(f"[Composer] Handled missing image for sentence {sent_idx} using copy of technical fallback: {fallback_dest}")
+                except Exception as e:
+                    logger.error(f"[Composer] Failed to copy technical fallback: {e}")
+                    img_path = fallback_src
+                    
+            # Timeline duration bounds enforcement: min = 3s, preferred = 4s, max = 6s
+            if sent_duration < 3.0 and len(image_timeline) > 0:
+                # Merge with previous concept visually (reuse the previous image)
+                image_timeline[-1]["end"] = sent_end
+                logger.info(f"[Composer] Segment {sent_idx} duration ({sent_duration:.2f}s) < 3.0s: Merged with previous slot (new end: {sent_end:.2f}s)")
+            else:
+                # Check if duration > 6.0s
+                if sent_duration > 6.0:
+                    # Split duration to prevent static screen
+                    N = 1
+                    while sent_duration / N > 6.0:
+                        N += 1
+                    seg_len = sent_duration / N
+                    logger.info(f"[Composer] Segment {sent_idx} duration ({sent_duration:.2f}s) > 6.0s: Splitting into {N} slots of {seg_len:.2f}s each")
+                    
+                    for j in range(N):
+                        slot_start = sent_start + j * seg_len
+                        slot_end = slot_start + seg_len
+                        if j == N - 1:
+                            slot_end = sent_end
+                            
+                        if j == 0:
+                            path_to_use = img_path
+                        else:
+                            path_to_use = get_supporting_image(sent_idx, image_map, config)
+                            
+                        image_timeline.append({
+                            "start": slot_start,
+                            "end": slot_end,
+                            "path": path_to_use,
+                            "sentence_idx": sent_idx,
+                        })
+                else:
+                    # Normal slot
                     image_timeline.append({
-                        "start": slot_start,
-                        "end": slot_end,
-                        "path": path_to_use,
+                        "start": sent_start,
+                        "end": sent_end,
+                        "path": img_path,
                         "sentence_idx": sent_idx,
                     })
-            else:
-                # Normal slot
-                image_timeline.append({
-                    "start": sent_start,
-                    "end": sent_end,
-                    "path": img_path,
-                    "sentence_idx": sent_idx,
-                })
-        
+            
     # B-roll insertion
     try:
         from src.image_engine import fetch_generic_broll
@@ -619,10 +801,28 @@ def compose_video(
         
         visual_mode = config.get("video", {}).get("visual_mode", "hybrid")
         broll_videos = []
-        if visual_mode != "images" and config.get("broll", {}).get("enabled", True):
+        if visual_mode == "hybrid" and config.get("broll", {}).get("enabled", True):
             broll_videos = fetch_generic_broll(broll_topic, total_duration, config, str(Path(output_path).parent))
         
-        if not broll_videos or visual_mode == "images":
+        if visual_mode in ("hyperframes", "hyperframes_full"):
+            try:
+                from src.hyperframes_engine import build_hyperframes_scenes
+                logger.info(f"[Composer] Visual mode is '{visual_mode}'. Building HyperFrames programmatic scenes...")
+                hyperframes_map = build_hyperframes_scenes(
+                    topic=topic or broll_topic or "Technology",
+                    sentence_timings=sentence_timings,
+                    config=config,
+                    output_dir=str(Path(output_path).parent),
+                    mode=visual_mode,
+                )
+                for slot_idx, hf_mp4 in hyperframes_map.items():
+                    if 0 <= slot_idx < len(image_timeline):
+                        image_timeline[slot_idx]["original_path"] = image_timeline[slot_idx]["path"]
+                        image_timeline[slot_idx]["path"] = hf_mp4
+                        logger.info(f"[Composer] Inserted HyperFrames scene at slot {slot_idx} (Hook/Diagram): {hf_mp4}")
+            except Exception as e:
+                logger.warning(f"[Composer] HyperFrames generation failed: {e}")
+        elif not broll_videos or visual_mode == "images":
             logger.info("[INFO] [Composer] Using 100% static technical images (0 B-roll clips).")
         else:
             max_inserts = config.get("video", {}).get("max_broll_inserts", 3)
@@ -676,6 +876,9 @@ def compose_video(
                 # Duration matching against slot_duration strictly
                 if clip.duration >= slot_duration:
                     clip = clip.subclipped(0, slot_duration) if hasattr(clip, "subclipped") else clip.subclip(0, slot_duration)
+                elif clip.duration >= slot_duration - 0.15:
+                    # Near exact match (e.g. frame rounding in 30fps)
+                    clip = clip.with_duration(slot_duration) if hasattr(clip, "with_duration") else clip.set_duration(slot_duration)
                 elif clip.duration >= slot_duration * 0.65:
                     logger.info(f"[Composer] Slowing B-roll clip ({clip.duration:.2f}s -> {slot_duration:.2f}s) to fill slot continuously")
                     try:
@@ -844,15 +1047,31 @@ def compose_video(
                     elif animation_style == "cinematic":
                         pass  # Cinematic applied to entire frame later
                     
-                    # Crossfade transition
+                    # Crossfade transition (fade in only over persistent previous image, zero fadeout to black)
                     if img_progress < transition_dur / max(img_duration, 0.01):
                         # Fade in
                         fade_progress = img_progress / (transition_dur / max(img_duration, 0.01))
-                        alpha *= min(1.0, fade_progress)
-                    elif img_progress > 1.0 - transition_dur / max(img_duration, 0.01):
-                        # Fade out
-                        fade_progress = (1.0 - img_progress) / (transition_dur / max(img_duration, 0.01))
-                        alpha *= min(1.0, fade_progress)
+                        alpha *= min(1.0, max(0.0, fade_progress))
+
+                        # Draw previous image at full opacity underneath so chalkboard background stays clean
+                        if prev_img_data:
+                            prev_path = prev_img_data.get("path")
+                            prev_prep = prepared_images.get(prev_path) if prev_path else None
+                            if prev_prep and prev_prep.get("type") == "image" and prev_prep.get("img"):
+                                prev_img = prev_prep["img"].copy().convert("RGBA")
+                                pw, ph = prev_img.size
+                                px = int(width * img_pos_x_ratio - pw / 2)
+                                py = int(height * img_pos_y_ratio - ph / 2) + 200
+                                px = max(-pw // 2, min(width - pw // 2, px))
+                                py = max(-ph // 2, min(height - ph // 2, py))
+                                frame = _add_shadow(
+                                    frame, prev_img, px, py,
+                                    shadow_offset, shadow_color, shadow_opacity, shadow_blur,
+                                )
+                                frame = frame.convert("RGBA")
+                                frame.paste(prev_img, (px, py), prev_img)
+                                frame = frame.convert("RGB")
+                    # NO fade out to black at the end of an image!
                     
                     # Calculate position
                     img_w, img_h = display_img.size
@@ -906,6 +1125,38 @@ def compose_video(
         # Convert to numpy array for MoviePy
         return np.array(frame)
     
+    # ── Full HyperFrames Fast Chronological Stitching ──
+    stitched_full_hf_path = None
+    if is_full_hyperframes and len(image_timeline) > 0 and all(item["path"] and item["path"].lower().endswith(".mp4") and os.path.exists(item["path"]) for item in image_timeline):
+        try:
+            import subprocess
+            from imageio_ffmpeg import get_ffmpeg_exe
+            ffmpeg_exe = get_ffmpeg_exe()
+            
+            concat_txt = output_path.replace(".mp4", "_hf_concat.txt")
+            stitched_full_hf_path = output_path.replace(".mp4", "_stitched_hf.mp4")
+            
+            with open(concat_txt, "w", encoding="utf-8") as f:
+                for item in image_timeline:
+                    p_esc = item["path"].replace("\\", "/")
+                    f.write(f"file '{p_esc}'\n")
+            
+            logger.info(f"[Composer] Chronologically concatenating {len(image_timeline)} HyperFrames scenes via FFmpeg...")
+            if is_nvenc_available():
+                enc_args = ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "23", "-b:v", "8000k"]
+            else:
+                enc_args = ["-c:v", "libx264", "-preset", "fast", "-crf", "18"]
+            concat_cmd = [
+                ffmpeg_exe, "-y", "-f", "concat", "-safe", "0",
+                "-i", concat_txt, *enc_args,
+                stitched_full_hf_path
+            ]
+            subprocess.run(concat_cmd, check=True, capture_output=True)
+            logger.info(f"[Composer] Stitched HyperFrames video ready: {stitched_full_hf_path}")
+        except Exception as stitch_err:
+            logger.warning(f"[Composer] FFmpeg concat failed ({stitch_err}), falling back to MoviePy overlay layer.")
+            stitched_full_hf_path = None
+    
     # Create video clip
     logger.info(f"[Composer] Rendering video at {width}x{height} @ {fps}fps...")
     logger.info(f"[Composer] Animation style: {animation_style}")
@@ -914,12 +1165,13 @@ def compose_video(
     _clips_to_close = []
     
     try:
-        base_video_clip = VideoClip(make_frame, duration=total_duration)
-        _clips_to_close.append(base_video_clip)
-        
         # ── Dedicated transparent subtitle layer on top of all images and B-roll ──
         dummy_sub_frame = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         def make_subtitle_frame(t):
+            if k_data:
+                from src.subtitle_engine import render_kinetic_3layer_frame
+                sub_img = render_kinetic_3layer_frame(dummy_sub_frame, t, k_data, config, return_rgba=True)
+                return np.array(sub_img)
             current_sentence = None
             for sent_data in sentence_timings:
                 if sent_data["start"] <= t < sent_data["end"]:
@@ -933,15 +1185,29 @@ def compose_video(
 
         subtitle_clip = VideoClip(make_subtitle_frame, duration=total_duration)
         _clips_to_close.append(subtitle_clip)
-        
-        # Layering: base slideshow -> full-screen B-roll -> subtitles on top
-        from moviepy import CompositeVideoClip
-        all_layers = [base_video_clip] + video_clips_overlay + [subtitle_clip]
-        comp = CompositeVideoClip(all_layers, size=(width, height))
-        base_video_clip = comp.with_duration(total_duration) if hasattr(comp, "with_duration") else comp.set_duration(total_duration)
-        _clips_to_close.append(base_video_clip)
-        for c in video_clips_overlay:
-            _clips_to_close.append(c)
+        if stitched_full_hf_path and os.path.exists(stitched_full_hf_path) and os.path.getsize(stitched_full_hf_path) > 0:
+            logger.info("[Composer] Using pre-stitched HyperFrames video as base video layer (Fast Mode).")
+            base_hf_clip = VideoFileClip(stitched_full_hf_path).without_audio()
+            if base_hf_clip.duration > total_duration:
+                base_hf_clip = base_hf_clip.subclipped(0, total_duration) if hasattr(base_hf_clip, "subclipped") else base_hf_clip.subclip(0, total_duration)
+            elif base_hf_clip.duration < total_duration:
+                base_hf_clip = base_hf_clip.with_duration(total_duration) if hasattr(base_hf_clip, "with_duration") else base_hf_clip.set_duration(total_duration)
+            _clips_to_close.append(base_hf_clip)
+            
+            from moviepy import CompositeVideoClip
+            comp = CompositeVideoClip([base_hf_clip, subtitle_clip], size=(width, height))
+            base_video_clip = comp.with_duration(total_duration) if hasattr(comp, "with_duration") else comp.set_duration(total_duration)
+            _clips_to_close.append(base_video_clip)
+        else:
+            base_video_clip = VideoClip(make_frame, duration=total_duration)
+            _clips_to_close.append(base_video_clip)
+            from moviepy import CompositeVideoClip
+            all_layers = [base_video_clip] + video_clips_overlay + [subtitle_clip]
+            comp = CompositeVideoClip(all_layers, size=(width, height))
+            base_video_clip = comp.with_duration(total_duration) if hasattr(comp, "with_duration") else comp.set_duration(total_duration)
+            _clips_to_close.append(base_video_clip)
+            for c in video_clips_overlay:
+                _clips_to_close.append(c)
             
         base_video_clip = base_video_clip.with_fps(fps)
         base_video_clip = base_video_clip.with_audio(audio_clip)
@@ -951,15 +1217,18 @@ def compose_video(
         output_dir = Path(output_path).parent
         output_dir.mkdir(parents=True, exist_ok=True)
         
-        # Always write the base slideshow video clip directly to output_path
+        codec, ff_params, preset, threads = get_video_encoder_settings(video_cfg)
+        logger.info(f"[Composer] Rendering base video to: {output_path} (codec: {codec}, threads: {threads})")
         base_video_clip.write_videofile(
             output_path,
             fps=fps,
-            codec=video_cfg.get("codec", "libx264"),
+            codec=codec,
             audio_codec=video_cfg.get("audio_codec", "aac"),
             bitrate=video_cfg.get("bitrate", "8000k"),
+            preset=preset,
+            ffmpeg_params=ff_params,
             logger="bar",
-            threads=4,
+            threads=threads,
         )
         
         # Close base clips early to release file locks before FFmpeg steps
@@ -979,7 +1248,7 @@ def compose_video(
         
         # 1. Apply green screen overlay if present
         try:
-            effective_overlay = overlay_path
+            effective_overlay = None if is_full_hyperframes else overlay_path
             # Legacy fallback if no overlay selected but oggy.mp4 exists
             if not effective_overlay:
                 legacy_path = str(PROJECT_ROOT / "assets/green_screen/oggy.mp4")
@@ -1059,6 +1328,10 @@ def compose_video(
                     enable_clause = f":enable='not({betweens})'"
                     logger.info(f"[Composer] Hiding Oggy during B-roll intervals: {broll_intervals}")
                 
+                if is_nvenc_available():
+                    enc_args = ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "23", "-b:v", "8000k"]
+                else:
+                    enc_args = ["-c:v", "libx264", "-preset", "medium", "-crf", "18"]
                 cmd_overlay = [
                     ffmpeg_exe, "-y",
                     "-i", output_path,
@@ -1066,7 +1339,7 @@ def compose_video(
                     "-filter_complex",
                     f"[1:v]{chroma_filter}[oggy];[0:v][oggy]overlay={ov_pos}{enable_clause}:shortest=1[v]",
                     "-map", "[v]", "-map", "0:a",
-                    "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                    *enc_args,
                     "-c:a", "aac", "-b:a", "192k",
                     temp_overlay_path
                 ]
@@ -1090,7 +1363,7 @@ def compose_video(
             logger.error(traceback.format_exc())
             
         # ── Prepend Intro if enabled ──
-        if config.get("use_oggy_intro"):
+        if config.get("use_oggy_intro") and not is_full_hyperframes:
             logger.info("[Composer] Prepending Oggy intro sequence...")
             intro_path = str(PROJECT_ROOT / "assets/oggy_video/oggy_intro.mp4")
             if not os.path.exists(intro_path):
@@ -1170,14 +1443,18 @@ def compose_video(
                     # Render the intro segment to a unique temporary file
                     intro_temp_path = output_path.replace(".mp4", "_intro_temp.mp4")
                     logger.info(f"[Composer] Rendering intro segment to: {intro_temp_path}")
+                    codec, ff_params, preset, threads = get_video_encoder_settings(video_cfg)
+                    logger.info(f"[Composer] Rendering intro segment to: {intro_temp_path} (codec: {codec}, threads: {threads})")
                     final_intro_segment.write_videofile(
                         intro_temp_path,
                         fps=fps,
-                        codec=video_cfg.get("codec", "libx264"),
+                        codec=codec,
                         audio_codec=video_cfg.get("audio_codec", "aac"),
                         bitrate=video_cfg.get("bitrate", "8000k"),
+                        preset=preset,
+                        ffmpeg_params=ff_params,
                         logger=None,
-                        threads=4,
+                        threads=threads,
                     )
                     
                     # Close intro clips immediately to release Windows file locks
@@ -1193,13 +1470,17 @@ def compose_video(
                         concat_temp_path = output_path.replace(".mp4", "_concat_temp.mp4")
                         logger.info("[Composer] Concatenating intro and base video using FFmpeg...")
                         
+                        if is_nvenc_available():
+                            enc_args = ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "23", "-b:v", "8000k"]
+                        else:
+                            enc_args = ["-c:v", "libx264", "-preset", "medium", "-crf", "18"]
                         cmd_concat = [
                             ffmpeg_exe, "-y",
                             "-i", intro_temp_path,
                             "-i", output_path,
                             "-filter_complex", "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]",
                             "-map", "[v]", "-map", "[a]",
-                            "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                            *enc_args,
                             "-c:a", "aac", "-b:a", "192k",
                             concat_temp_path
                         ]

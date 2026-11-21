@@ -1,0 +1,11 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- RAM Stick PCB -->
+  <rect x="8" y="28" width="84" height="44" rx="4" fill="#064E3B" stroke="#F59E0B" stroke-width="2.5" />
+  <!-- DRAM Chips -->
+  <rect x="16" y="34" width="14" height="20" rx="2" fill="#0F172A" stroke="#38BDF8" stroke-width="1" />
+  <rect x="34" y="34" width="14" height="20" rx="2" fill="#0F172A" stroke="#38BDF8" stroke-width="1" />
+  <rect x="52" y="34" width="14" height="20" rx="2" fill="#0F172A" stroke="#38BDF8" stroke-width="1" />
+  <rect x="70" y="34" width="14" height="20" rx="2" fill="#0F172A" stroke="#38BDF8" stroke-width="1" />
+  <!-- Gold Finger Contacts -->
+  <path d="M 14 72 L 14 78 M 22 72 L 22 78 M 30 72 L 30 78 M 38 72 L 38 78 M 46 72 L 46 78 M 54 72 L 54 78 M 62 72 L 62 78 M 70 72 L 70 78 M 78 72 L 78 78 M 86 72 L 86 78" stroke="#FBBF24" stroke-width="2" />
+</svg>

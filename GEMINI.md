@@ -201,6 +201,29 @@ This file tracks the setup status and architectural decisions made for this proj
 - **YouTube Shorts Publishing**: Authenticated OAuth credentials via local callback server and published directly to YouTube Shorts: `https://youtube.com/shorts/xi7v7esYtz8`. Run recorded in SQLite publishing history database.
 - **Instagram Reels Publishing**: Completed 2FA verification for `oggy_theprofessor`, dumped authenticated session to `config/session.json`, and published the diode reel directly to Instagram: `https://www.instagram.com/reel/DehCTs7NP36/`. Future uploads will reuse this session without requiring 2FA.
 
+### 29. Multi-Domain Visual Asset Library & Deterministic Trace Engine for 2.5D Motion (2026-11-16)
+- **Scraped Diagram & Vision Camera-Tour Removal**: Completely excised `select_and_map_diagram_with_vision()`, Mode A `diagramCameraTour` CSS/HTML, base64 scraped image embedding, and web scraping hooks from `src/motion_25d_engine.py` and `src/image_engine.py`. Removed `outputs/temp_diagrams/`.
+- **Parametric Vector Asset Library (`assets/visual_library/`)**: Generated 33 high-resolution transparent SVG/PNG icons across 4 core engineering domains (`networking_cloud`, `electronics_embedded`, `ai_ml`, `cs_systems`) indexed in `assets/visual_library/manifest.json`.
+- **Verified Trace Blueprints (`assets/datasets/trace_blueprints.json`)**: Shipped 9 verified schemas covering multi-node topologies, packet flows, and real-time inspector strips (e.g. `transformer_self_attention`, `pwm_motor_control`, `dns_resolution`, `tcp_handshake`, `cpu_cache_hierarchy`). Supported deterministic blueprint matching with Gemini structured fallback referencing only valid `icon_key` entries.
+- **Stage Layout & Safe Boundary Enforcement**: Fixed 2.5D stage width to 920px centered in 1080x1920 (`margin: 0 auto`, `rotateY(4deg) rotateX(6deg)`), strictly reserving `y = 0..380px` for top karaoke subtitles. Enforced legible typography (titles >= 22px, roles >= 18px, packet pills >= 20px).
+- **Time-Gated States & Domain Live Visualizers**: Implemented live oscilloscope waveform (electronics), token attention matrix (AI), and protocol inspector strips (networking/systems). Time-gated actor badge state transitions (`PENDING` -> `PROCESSING` -> `VERIFIED`) based on spoken sentence timing.
+- **Persistent Avatar**: Grounded host avatar head, eyes, and mouth inside `#avatar-base-head` (`opacity: 1 !important; visibility: visible !important;`) while step-switching arm gestures (`explaining`, `thinking`, `shocked`, `pointing`).
+- **Dual-Branch End-to-End Verification**: Verified end-to-end rendering on AI branch (`transformer_self_attention`, score 29) and Electronics branch (`pwm_motor_control`, score 40) at 1080x1920 @ 30fps with GPU-accelerated HyperFrames.
+
+### 30. Procedural 3D Data-Flow Stage & Universal Blender 3D Migration (2026-11-16)
+- **Deprecation of `motion_25d` in Favor of True 3D**: Replaced 2.5D HTML/CSS stage for abstract systems with Blender 3D (`--visuals blender_3d`). Pipeline 2 routes directly to Blender 3D, and `motion_25d` requests auto-remap to `blender_3d`.
+- **Intelligent Dual-Domain Routing in `route_3d_scene`**: Hardware mechanical parts (piston, servo, gearbox, hydraulic cylinder, stepper, battery, electrical transformer, mosfet, pcb) route to CAD engineering assemblies. Abstract, CS, Networking, AI/ML, and Protocol topics route to the new `procedural_data_stage` assembly.
+- **Procedural 3D Glass Data Stage (`src/blender_assemblies/procedural_data_stage.py`)**:
+  - Dark glossy 3D glass floor (`Roughness: 0.1`, `Metallic: 0.8`) with procedural Voronoi hex-grid emission.
+  - 3 to 4 thick 3D glass/acrylic blocks (`Z-height: 0.20`, beveled edges, internal glowing cores) representing architecture actors.
+  - Floating 3D neon text curves engraved above each block for titles and roles.
+  - 3D curved Bezier conduits and glowing data packet spheres (`Emission Strength: 20.0`) physically traveling between nodes synchronized to spoken sentence timings.
+  - 3-point high-contrast studio lighting featuring vibrant cyan (`#00F0FF`) and magenta (`#FF007F`) rim lights for photorealistic specular edge separation.
+- **Apple-Style Cinematic Dolly/Pan Camera Rig (`src/blender_assemblies/camera_rig.py`)**:
+  - `setup_data_stage_camera`: Starts low and close to the first node with active Depth of Field (`f-stop 1.8`) to blur the background into creamy bokeh.
+  - Dollies and pans along the glossy glass floor following the traveling data packets, before smoothly pulling back to an elevated 3/4 hero overview.
+- **Verified End-to-End Render**: Generated 1080x1920 @ 30fps video for *"How Transformer Self-Attention Works in LLMs"* in 265s with pristine audio-subtitle synchronization.
+
 ## 📖 Operational Guidance
 
 - **Translation:** To use a different language, choose a translation-supported voice engine (such as Kokoro or Supertonic) and select the corresponding language code. If a non-English language is chosen, the engine will automatically route script sentences to the local NLLB-200 engine for translation.

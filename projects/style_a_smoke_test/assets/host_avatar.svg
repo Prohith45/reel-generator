@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="100%" height="100%">
+  <defs>
+    <filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    <linearGradient id="shirt-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF3B30" />
+      <stop offset="100%" stop-color="#C71F16" />
+    </linearGradient>
+    <linearGradient id="hair-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4A301E" />
+      <stop offset="100%" stop-color="#2D1C10" />
+    </linearGradient>
+    <linearGradient id="skin-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFD6B0" />
+      <stop offset="100%" stop-color="#F2BA88" />
+    </linearGradient>
+    <linearGradient id="visor-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00E5FF" />
+      <stop offset="100%" stop-color="#0072FF" />
+    </linearGradient>
+  </defs>
+
+  <style>
+    .avatar-pose { display: none; }
+    .pose-active { display: inline !important; }
+    [data-pose="explaining"] #pose-explaining { display: inline !important; }
+    [data-pose="pointing"] #pose-pointing { display: inline !important; }
+    [data-pose="shocked"] #pose-shocked { display: inline !important; }
+    [data-pose="celebrating"] #pose-celebrating { display: inline !important; }
+  </style>
+
+  <!-- ==================== BODY & TORSO ==================== -->
+  <g id="avatar-body">
+    <path d="M 120 380 Q 200 370 280 380 L 320 500 L 80 500 Z" fill="url(#shirt-grad)" stroke="#111" stroke-width="3" />
+    <path d="M 160 380 Q 200 410 240 380 Q 200 425 160 380 Z" fill="#222" />
+  </g>
+
+  <!-- ==================== HEAD & VISAGE (PERSISTENT) ==================== -->
+  <g id="avatar-base-head">
+    <rect x="175" y="340" width="50" height="45" rx="5" fill="url(#skin-grad)" stroke="#111" stroke-width="2" />
+    <circle cx="120" cy="270" r="16" fill="url(#skin-grad)" stroke="#111" stroke-width="2" />
+    <circle cx="280" cy="270" r="16" fill="url(#skin-grad)" stroke="#111" stroke-width="2" />
+    <ellipse cx="200" cy="260" rx="80" ry="95" fill="url(#skin-grad)" stroke="#111" stroke-width="4" />
+    <path d="M 115 230 C 100 140 180 120 200 120 C 220 120 300 140 285 230 C 270 170 250 160 200 160 C 150 160 130 170 115 230 Z" fill="url(#hair-grad)" stroke="#111" stroke-width="3" />
+    <path d="M 130 180 Q 200 130 270 180 Q 200 160 130 180 Z" fill="#5E3F29" />
+
+    <!-- Technical Cyan Sunglasses / Visor -->
+    <g id="visor" filter="url(#neon-glow)">
+      <path d="M 135 240 Q 200 230 265 240 L 260 275 Q 200 290 140 275 Z" fill="#0C1420" stroke="#00E5FF" stroke-width="4" />
+      <path d="M 148 245 L 180 245 L 165 270 L 142 270 Z" fill="url(#visor-grad)" opacity="0.8" />
+      <path d="M 220 245 L 245 245 L 235 270 L 215 270 Z" fill="url(#visor-grad)" opacity="0.8" />
+      <line x1="195" y1="245" x2="205" y2="245" stroke="#00E5FF" stroke-width="5" />
+    </g>
+
+    <path d="M 175 315 Q 200 335 225 315" stroke="#222" stroke-width="4" fill="none" stroke-linecap="round" />
+  </g>
+
+  <!-- ==================== POSES ==================== -->
+  <g id="pose-explaining" class="avatar-pose pose-active">
+    <path d="M 120 400 Q 60 420 50 460 Q 75 480 100 440" fill="url(#skin-grad)" stroke="#111" stroke-width="3" />
+    <path d="M 280 400 Q 340 420 350 460 Q 325 480 300 440" fill="url(#skin-grad)" stroke="#111" stroke-width="3" />
+    <circle cx="50" cy="460" r="14" fill="#FFD6B0" stroke="#111" stroke-width="2" />
+    <circle cx="350" cy="460" r="14" fill="#FFD6B0" stroke="#111" stroke-width="2" />
+  </g>
+
+  <g id="pose-pointing" class="avatar-pose">
+    <path d="M 120 400 Q 90 440 105 480" fill="url(#skin-grad)" stroke="#111" stroke-width="3" />
+    <path d="M 280 390 Q 320 330 260 210" stroke="#FF3B30" stroke-width="26" stroke-linecap="round" fill="none" />
+    <g transform="translate(250, 190)">
+      <circle cx="10" cy="20" r="16" fill="url(#skin-grad)" stroke="#111" stroke-width="3" />
+      <path d="M 10 15 L -20 -15 L -10 -25 L 15 5 Z" fill="url(#skin-grad)" stroke="#111" stroke-width="3" />
+      <circle cx="-18" cy="-20" r="6" fill="#00E5FF" filter="url(#neon-glow)" />
+    </g>
+  </g>
+
+  <g id="pose-shocked" class="avatar-pose">
+    <path d="M 120 390 Q 70 320 95 240" stroke="#FF3B30" stroke-width="24" stroke-linecap="round" fill="none" />
+    <ellipse cx="95" cy="235" rx="18" ry="14" fill="url(#skin-grad)" stroke="#111" stroke-width="3" />
+    <path d="M 280 390 Q 330 320 305 240" stroke="#FF3B30" stroke-width="24" stroke-linecap="round" fill="none" />
+    <ellipse cx="305" cy="235" rx="18" ry="14" fill="url(#skin-grad)" stroke="#111" stroke-width="3" />
+    <circle cx="200" cy="320" r="10" fill="#222" stroke="#111" stroke-width="3" />
+  </g>
+
+  <g id="pose-celebrating" class="avatar-pose">
+    <path d="M 120 390 Q 60 360 40 310" stroke="#FF3B30" stroke-width="24" stroke-linecap="round" fill="none" />
+    <g transform="translate(30, 280)">
+      <circle cx="12" cy="20" r="16" fill="url(#skin-grad)" stroke="#111" stroke-width="3" />
+      <path d="M 12 12 L 12 -10 L 22 -10 L 22 15 Z" fill="url(#skin-grad)" stroke="#111" stroke-width="3" />
+    </g>
+    <path d="M 280 390 Q 340 360 360 310" stroke="#FF3B30" stroke-width="24" stroke-linecap="round" fill="none" />
+    <g transform="translate(350, 280)">
+      <circle cx="12" cy="20" r="16" fill="url(#skin-grad)" stroke="#111" stroke-width="3" />
+      <path d="M 12 12 L 12 -10 L 22 -10 L 22 15 Z" fill="url(#skin-grad)" stroke="#111" stroke-width="3" />
+    </g>
+    <path d="M 170 315 Q 200 345 230 315 Z" fill="#FFF" stroke="#111" stroke-width="3" />
+  </g>
+</svg>

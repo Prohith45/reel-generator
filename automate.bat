@@ -60,7 +60,7 @@ for /f "delims=" %%a in ('powershell -NoProfile -Command "(Get-Date).ToString('y
 REM Create temporary file to capture generator output
 set TEMP_OUT=%TEMP%\reel_gen_%RANDOM%.log
 
-"%PYTHON_EXE%" main.py --topic "%TOPIC%" --duration 60 --tts kokoro --llm api --overlay 4 --intro 1 > "%TEMP_OUT%" 2>&1
+"%PYTHON_EXE%" main.py --topic "%TOPIC%" --duration 60 --tts kokoro --llm api --overlay 4 --intro 1 --visuals hyperframes > "%TEMP_OUT%" 2>&1
 set GEN_EXIT_CODE=%ERRORLEVEL%
 
 REM Display output to console

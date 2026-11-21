@@ -1,0 +1,17 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <rect x="12" y="14" width="76" height="72" rx="6" fill="#0F172A" stroke="#38BDF8" stroke-width="3" />
+  <!-- Heatmap Vector Matrix Cells -->
+  <rect x="20" y="24" width="14" height="14" rx="2" fill="#0284C7" />
+  <rect x="38" y="24" width="14" height="14" rx="2" fill="#00E5FF" />
+  <rect x="56" y="24" width="14" height="14" rx="2" fill="#38BDF8" />
+  <rect x="74" y="24" width="8" height="14" rx="1" fill="#0369A1" />
+  <rect x="20" y="42" width="14" height="14" rx="2" fill="#00E5FF" />
+  <rect x="38" y="42" width="14" height="14" rx="2" fill="#F43F5E" />
+  <rect x="56" y="42" width="14" height="14" rx="2" fill="#0284C7" />
+  <rect x="74" y="42" width="8" height="14" rx="1" fill="#38BDF8" />
+  <rect x="20" y="60" width="14" height="14" rx="2" fill="#38BDF8" />
+  <rect x="38" y="60" width="14" height="14" rx="2" fill="#0284C7" />
+  <rect x="56" y="60" width="14" height="14" rx="2" fill="#10B981" />
+  <rect x="74" y="60" width="8" height="14" rx="1" fill="#00E5FF" />
+  <text x="50" y="82" font-family="monospace" font-size="8" font-weight="900" fill="#94A3B8" text-anchor="middle">D_MODEL = 768</text>
+</svg>

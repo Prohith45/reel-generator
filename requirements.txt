@@ -10,6 +10,7 @@ imageio-ffmpeg>=0.5.0
 Pillow>=10.0.0
 numpy>=1.21.0
 scipy>=1.7.0
+schemdraw>=0.19
 
 # ── Script Generation (GGUF via llama.cpp + Google Gemini API) ──
 llama-cpp-python>=0.3.0

@@ -1,0 +1,21 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Gate, Drain, Source standard schematic -->
+  <!-- Gate lead & plate -->
+  <line x1="10" y1="50" x2="34" y2="50" stroke="#10B981" stroke-width="3" stroke-linecap="round" />
+  <line x1="34" y1="28" x2="34" y2="72" stroke="#10B981" stroke-width="3.5" />
+  <!-- Dielectric Gap -->
+  <!-- Channel plates -->
+  <line x1="42" y1="28" x2="42" y2="40" stroke="#34D399" stroke-width="3.5" />
+  <line x1="42" y1="46" x2="42" y2="54" stroke="#34D399" stroke-width="3.5" />
+  <line x1="42" y1="60" x2="42" y2="72" stroke="#34D399" stroke-width="3.5" />
+  <!-- Drain lead -->
+  <path d="M 42 34 L 70 34 L 70 10" stroke="#10B981" stroke-width="3" stroke-linecap="round" fill="none" />
+  <!-- Source lead with substrate connection -->
+  <path d="M 42 66 L 70 66 L 70 90" stroke="#10B981" stroke-width="3" stroke-linecap="round" fill="none" />
+  <path d="M 42 50 L 70 50 L 70 66" stroke="#10B981" stroke-width="2.5" fill="none" />
+  <!-- Substrate Arrow (pointing in for N-channel) -->
+  <polygon points="46,50 56,45 56,55" fill="#34D399" />
+  <text x="78" y="24" font-family="monospace" font-size="12" font-weight="900" fill="#34D399">D</text>
+  <text x="78" y="86" font-family="monospace" font-size="12" font-weight="900" fill="#34D399">S</text>
+  <text x="14" y="44" font-family="monospace" font-size="12" font-weight="900" fill="#34D399">G</text>
+</svg>

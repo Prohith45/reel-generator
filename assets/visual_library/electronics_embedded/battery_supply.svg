@@ -1,0 +1,12 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Battery Cell Terminal -->
+  <rect x="42" y="12" width="16" height="8" rx="2" fill="#CA8A04" />
+  <!-- Cell Cylinder Body -->
+  <rect x="24" y="20" width="52" height="68" rx="8" fill="#0F172A" stroke="#EAB308" stroke-width="3" />
+  <!-- Energy Gauge Bars -->
+  <rect x="32" y="64" width="36" height="12" rx="3" fill="#10B981" />
+  <rect x="32" y="48" width="36" height="12" rx="3" fill="#10B981" />
+  <rect x="32" y="32" width="36" height="12" rx="3" fill="#EAB308" />
+  <!-- Voltage bolt -->
+  <polygon points="52,36 44,48 48,48 46,58 56,46 51,46" fill="#FDE047" />
+</svg>

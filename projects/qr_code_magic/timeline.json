@@ -1,0 +1,980 @@
+{
+  "slug": "qr_code_magic",
+  "title": "How QR Codes Still Scan When 30% Is Destroyed",
+  "duration": 50.5,
+  "fps": 30,
+  "resolution": [
+    1080,
+    1920
+  ],
+  "chapters": [
+    {
+      "start": 0.0,
+      "end": 4.807,
+      "title": "30% DESTROYED",
+      "sfx": "whoosh"
+    },
+    {
+      "start": 4.807,
+      "end": 10.462,
+      "title": "FINDER SQUARES",
+      "sfx": "click"
+    },
+    {
+      "start": 10.462,
+      "end": 16.174,
+      "title": "WARP CORRECTION",
+      "sfx": "pop"
+    },
+    {
+      "start": 16.174,
+      "end": 21.773,
+      "title": "ZIGZAG BYTES",
+      "sfx": "whoosh"
+    },
+    {
+      "start": 21.773,
+      "end": 26.919,
+      "title": "PIXEL MASKING",
+      "sfx": "click"
+    },
+    {
+      "start": 26.919,
+      "end": 32.178,
+      "title": "BACKUP MATH",
+      "sfx": "ding"
+    },
+    {
+      "start": 32.178,
+      "end": 37.89,
+      "title": "REED-SOLOMON",
+      "sfx": "whoosh"
+    },
+    {
+      "start": 37.89,
+      "end": 44.676,
+      "title": "LIVE RECOVERY",
+      "sfx": "pop"
+    },
+    {
+      "start": 44.676,
+      "end": 50.5,
+      "title": "NASA IN YOUR POCKET",
+      "sfx": "click"
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot_01",
+      "start": 0.0,
+      "end": 4.807,
+      "host_pose": "shocked"
+    },
+    {
+      "id": "shot_02",
+      "start": 4.807,
+      "end": 10.462,
+      "host_pose": "pointing"
+    },
+    {
+      "id": "shot_03",
+      "start": 10.462,
+      "end": 16.174,
+      "host_pose": "explaining"
+    },
+    {
+      "id": "shot_04",
+      "start": 16.174,
+      "end": 21.773,
+      "host_pose": "pointing"
+    },
+    {
+      "id": "shot_05",
+      "start": 21.773,
+      "end": 26.919,
+      "host_pose": "explaining"
+    },
+    {
+      "id": "shot_06",
+      "start": 26.919,
+      "end": 32.178,
+      "host_pose": "shocked"
+    },
+    {
+      "id": "shot_07",
+      "start": 32.178,
+      "end": 37.89,
+      "host_pose": "explaining"
+    },
+    {
+      "id": "shot_08",
+      "start": 37.89,
+      "end": 44.676,
+      "host_pose": "pointing"
+    },
+    {
+      "id": "shot_09",
+      "start": 44.676,
+      "end": 50.5,
+      "host_pose": "celebrating"
+    }
+  ],
+  "script_sentences": [
+    {
+      "sentence": "You can rip off thirty percent of a QR code, and your phone still scans it instantly.",
+      "text": "You can rip off thirty percent of a QR code, and your phone still scans it instantly.",
+      "start": 0.0,
+      "end": 4.807,
+      "words": [
+        {
+          "word": "You",
+          "start": 0.0,
+          "end": 0.283
+        },
+        {
+          "word": "can",
+          "start": 0.283,
+          "end": 0.566
+        },
+        {
+          "word": "rip",
+          "start": 0.566,
+          "end": 0.848
+        },
+        {
+          "word": "off",
+          "start": 0.848,
+          "end": 1.131
+        },
+        {
+          "word": "thirty",
+          "start": 1.131,
+          "end": 1.414
+        },
+        {
+          "word": "percent",
+          "start": 1.414,
+          "end": 1.697
+        },
+        {
+          "word": "of",
+          "start": 1.697,
+          "end": 1.979
+        },
+        {
+          "word": "a",
+          "start": 1.979,
+          "end": 2.262
+        },
+        {
+          "word": "QR",
+          "start": 2.262,
+          "end": 2.545
+        },
+        {
+          "word": "code,",
+          "start": 2.545,
+          "end": 2.828
+        },
+        {
+          "word": "and",
+          "start": 2.828,
+          "end": 3.11
+        },
+        {
+          "word": "your",
+          "start": 3.11,
+          "end": 3.393
+        },
+        {
+          "word": "phone",
+          "start": 3.393,
+          "end": 3.676
+        },
+        {
+          "word": "still",
+          "start": 3.676,
+          "end": 3.959
+        },
+        {
+          "word": "scans",
+          "start": 3.959,
+          "end": 4.241
+        },
+        {
+          "word": "it",
+          "start": 4.241,
+          "end": 4.524
+        },
+        {
+          "word": "instantly.",
+          "start": 4.524,
+          "end": 4.807
+        }
+      ],
+      "hero_sfx": {
+        "t": 3.461,
+        "ratio": 0.72,
+        "kind": "ding",
+        "gain_db": -14.0
+      }
+    },
+    {
+      "sentence": "First, three giant corner squares lock onto your camera—telling your phone the exact angle and tilt.",
+      "text": "First, three giant corner squares lock onto your camera—telling your phone the exact angle and tilt.",
+      "start": 4.807,
+      "end": 10.462,
+      "words": [
+        {
+          "word": "First,",
+          "start": 4.807,
+          "end": 5.16
+        },
+        {
+          "word": "three",
+          "start": 5.16,
+          "end": 5.514
+        },
+        {
+          "word": "giant",
+          "start": 5.514,
+          "end": 5.867
+        },
+        {
+          "word": "corner",
+          "start": 5.867,
+          "end": 6.221
+        },
+        {
+          "word": "squares",
+          "start": 6.221,
+          "end": 6.574
+        },
+        {
+          "word": "lock",
+          "start": 6.574,
+          "end": 6.928
+        },
+        {
+          "word": "onto",
+          "start": 6.928,
+          "end": 7.281
+        },
+        {
+          "word": "your",
+          "start": 7.281,
+          "end": 7.635
+        },
+        {
+          "word": "camera—telling",
+          "start": 7.635,
+          "end": 7.988
+        },
+        {
+          "word": "your",
+          "start": 7.988,
+          "end": 8.341
+        },
+        {
+          "word": "phone",
+          "start": 8.341,
+          "end": 8.695
+        },
+        {
+          "word": "the",
+          "start": 8.695,
+          "end": 9.048
+        },
+        {
+          "word": "exact",
+          "start": 9.048,
+          "end": 9.402
+        },
+        {
+          "word": "angle",
+          "start": 9.402,
+          "end": 9.755
+        },
+        {
+          "word": "and",
+          "start": 9.755,
+          "end": 10.109
+        },
+        {
+          "word": "tilt.",
+          "start": 10.109,
+          "end": 10.462
+        }
+      ]
+    },
+    {
+      "sentence": "A smaller alignment square fixes perspective distortion, so it reads cleanly even on curved surfaces.",
+      "text": "A smaller alignment square fixes perspective distortion, so it reads cleanly even on curved surfaces.",
+      "start": 10.462,
+      "end": 16.174,
+      "words": [
+        {
+          "word": "A",
+          "start": 10.462,
+          "end": 10.843
+        },
+        {
+          "word": "smaller",
+          "start": 10.843,
+          "end": 11.224
+        },
+        {
+          "word": "alignment",
+          "start": 11.224,
+          "end": 11.604
+        },
+        {
+          "word": "square",
+          "start": 11.604,
+          "end": 11.985
+        },
+        {
+          "word": "fixes",
+          "start": 11.985,
+          "end": 12.366
+        },
+        {
+          "word": "perspective",
+          "start": 12.366,
+          "end": 12.747
+        },
+        {
+          "word": "distortion,",
+          "start": 12.747,
+          "end": 13.128
+        },
+        {
+          "word": "so",
+          "start": 13.128,
+          "end": 13.508
+        },
+        {
+          "word": "it",
+          "start": 13.508,
+          "end": 13.889
+        },
+        {
+          "word": "reads",
+          "start": 13.889,
+          "end": 14.27
+        },
+        {
+          "word": "cleanly",
+          "start": 14.27,
+          "end": 14.651
+        },
+        {
+          "word": "even",
+          "start": 14.651,
+          "end": 15.032
+        },
+        {
+          "word": "on",
+          "start": 15.032,
+          "end": 15.412
+        },
+        {
+          "word": "curved",
+          "start": 15.412,
+          "end": 15.793
+        },
+        {
+          "word": "surfaces.",
+          "start": 15.793,
+          "end": 16.174
+        }
+      ]
+    },
+    {
+      "sentence": "Your link isn't stored in rows. It zigzags upward from the bottom right in eight-bit binary blocks.",
+      "text": "Your link isn't stored in rows. It zigzags upward from the bottom right in eight-bit binary blocks.",
+      "start": 16.174,
+      "end": 21.773,
+      "words": [
+        {
+          "word": "Your",
+          "start": 16.174,
+          "end": 16.503
+        },
+        {
+          "word": "link",
+          "start": 16.503,
+          "end": 16.833
+        },
+        {
+          "word": "isn't",
+          "start": 16.833,
+          "end": 17.162
+        },
+        {
+          "word": "stored",
+          "start": 17.162,
+          "end": 17.491
+        },
+        {
+          "word": "in",
+          "start": 17.491,
+          "end": 17.821
+        },
+        {
+          "word": "rows.",
+          "start": 17.821,
+          "end": 18.15
+        },
+        {
+          "word": "It",
+          "start": 18.15,
+          "end": 18.479
+        },
+        {
+          "word": "zigzags",
+          "start": 18.479,
+          "end": 18.809
+        },
+        {
+          "word": "upward",
+          "start": 18.809,
+          "end": 19.138
+        },
+        {
+          "word": "from",
+          "start": 19.138,
+          "end": 19.468
+        },
+        {
+          "word": "the",
+          "start": 19.468,
+          "end": 19.797
+        },
+        {
+          "word": "bottom",
+          "start": 19.797,
+          "end": 20.126
+        },
+        {
+          "word": "right",
+          "start": 20.126,
+          "end": 20.456
+        },
+        {
+          "word": "in",
+          "start": 20.456,
+          "end": 20.785
+        },
+        {
+          "word": "eight-bit",
+          "start": 20.785,
+          "end": 21.114
+        },
+        {
+          "word": "binary",
+          "start": 21.114,
+          "end": 21.444
+        },
+        {
+          "word": "blocks.",
+          "start": 21.444,
+          "end": 21.773
+        }
+      ]
+    },
+    {
+      "sentence": "Then an XOR mask scrambles the grid—breaking up solid blobs that would confuse your camera.",
+      "text": "Then an XOR mask scrambles the grid—breaking up solid blobs that would confuse your camera.",
+      "start": 21.773,
+      "end": 26.919,
+      "words": [
+        {
+          "word": "Then",
+          "start": 21.773,
+          "end": 22.116
+        },
+        {
+          "word": "an",
+          "start": 22.116,
+          "end": 22.459
+        },
+        {
+          "word": "XOR",
+          "start": 22.459,
+          "end": 22.802
+        },
+        {
+          "word": "mask",
+          "start": 22.802,
+          "end": 23.145
+        },
+        {
+          "word": "scrambles",
+          "start": 23.145,
+          "end": 23.488
+        },
+        {
+          "word": "the",
+          "start": 23.488,
+          "end": 23.831
+        },
+        {
+          "word": "grid—breaking",
+          "start": 23.831,
+          "end": 24.174
+        },
+        {
+          "word": "up",
+          "start": 24.174,
+          "end": 24.518
+        },
+        {
+          "word": "solid",
+          "start": 24.518,
+          "end": 24.861
+        },
+        {
+          "word": "blobs",
+          "start": 24.861,
+          "end": 25.204
+        },
+        {
+          "word": "that",
+          "start": 25.204,
+          "end": 25.547
+        },
+        {
+          "word": "would",
+          "start": 25.547,
+          "end": 25.89
+        },
+        {
+          "word": "confuse",
+          "start": 25.89,
+          "end": 26.233
+        },
+        {
+          "word": "your",
+          "start": 26.233,
+          "end": 26.576
+        },
+        {
+          "word": "camera.",
+          "start": 26.576,
+          "end": 26.919
+        }
+      ]
+    },
+    {
+      "sentence": "Here is the real trick. Thirty percent of those squares aren't your link—they're backup math.",
+      "text": "Here is the real trick. Thirty percent of those squares aren't your link—they're backup math.",
+      "start": 26.919,
+      "end": 32.178,
+      "words": [
+        {
+          "word": "Here",
+          "start": 26.919,
+          "end": 27.27
+        },
+        {
+          "word": "is",
+          "start": 27.27,
+          "end": 27.62
+        },
+        {
+          "word": "the",
+          "start": 27.62,
+          "end": 27.971
+        },
+        {
+          "word": "real",
+          "start": 27.971,
+          "end": 28.321
+        },
+        {
+          "word": "trick.",
+          "start": 28.321,
+          "end": 28.672
+        },
+        {
+          "word": "Thirty",
+          "start": 28.672,
+          "end": 29.023
+        },
+        {
+          "word": "percent",
+          "start": 29.023,
+          "end": 29.373
+        },
+        {
+          "word": "of",
+          "start": 29.373,
+          "end": 29.724
+        },
+        {
+          "word": "those",
+          "start": 29.724,
+          "end": 30.074
+        },
+        {
+          "word": "squares",
+          "start": 30.074,
+          "end": 30.425
+        },
+        {
+          "word": "aren't",
+          "start": 30.425,
+          "end": 30.776
+        },
+        {
+          "word": "your",
+          "start": 30.776,
+          "end": 31.126
+        },
+        {
+          "word": "link—they're",
+          "start": 31.126,
+          "end": 31.477
+        },
+        {
+          "word": "backup",
+          "start": 31.477,
+          "end": 31.827
+        },
+        {
+          "word": "math.",
+          "start": 31.827,
+          "end": 32.178
+        }
+      ]
+    },
+    {
+      "sentence": "It uses Reed-Solomon error correction—the exact same math NASA used on the Voyager deep-space probes.",
+      "text": "It uses Reed-Solomon error correction—the exact same math NASA used on the Voyager deep-space probes.",
+      "start": 32.178,
+      "end": 37.89,
+      "words": [
+        {
+          "word": "It",
+          "start": 32.178,
+          "end": 32.559
+        },
+        {
+          "word": "uses",
+          "start": 32.559,
+          "end": 32.94
+        },
+        {
+          "word": "Reed-Solomon",
+          "start": 32.94,
+          "end": 33.32
+        },
+        {
+          "word": "error",
+          "start": 33.32,
+          "end": 33.701
+        },
+        {
+          "word": "correction—the",
+          "start": 33.701,
+          "end": 34.082
+        },
+        {
+          "word": "exact",
+          "start": 34.082,
+          "end": 34.463
+        },
+        {
+          "word": "same",
+          "start": 34.463,
+          "end": 34.844
+        },
+        {
+          "word": "math",
+          "start": 34.844,
+          "end": 35.224
+        },
+        {
+          "word": "NASA",
+          "start": 35.224,
+          "end": 35.605
+        },
+        {
+          "word": "used",
+          "start": 35.605,
+          "end": 35.986
+        },
+        {
+          "word": "on",
+          "start": 35.986,
+          "end": 36.367
+        },
+        {
+          "word": "the",
+          "start": 36.367,
+          "end": 36.748
+        },
+        {
+          "word": "Voyager",
+          "start": 36.748,
+          "end": 37.128
+        },
+        {
+          "word": "deep-space",
+          "start": 37.128,
+          "end": 37.509
+        },
+        {
+          "word": "probes.",
+          "start": 37.509,
+          "end": 37.89
+        }
+      ]
+    },
+    {
+      "sentence": "When squares get scratched or covered, your phone treats them as missing variables and solves equations to rebuild them.",
+      "text": "When squares get scratched or covered, your phone treats them as missing variables and solves equations to rebuild them.",
+      "start": 37.89,
+      "end": 44.676,
+      "words": [
+        {
+          "word": "When",
+          "start": 37.89,
+          "end": 38.247
+        },
+        {
+          "word": "squares",
+          "start": 38.247,
+          "end": 38.604
+        },
+        {
+          "word": "get",
+          "start": 38.604,
+          "end": 38.961
+        },
+        {
+          "word": "scratched",
+          "start": 38.961,
+          "end": 39.319
+        },
+        {
+          "word": "or",
+          "start": 39.319,
+          "end": 39.676
+        },
+        {
+          "word": "covered,",
+          "start": 39.676,
+          "end": 40.033
+        },
+        {
+          "word": "your",
+          "start": 40.033,
+          "end": 40.39
+        },
+        {
+          "word": "phone",
+          "start": 40.39,
+          "end": 40.747
+        },
+        {
+          "word": "treats",
+          "start": 40.747,
+          "end": 41.104
+        },
+        {
+          "word": "them",
+          "start": 41.104,
+          "end": 41.462
+        },
+        {
+          "word": "as",
+          "start": 41.462,
+          "end": 41.819
+        },
+        {
+          "word": "missing",
+          "start": 41.819,
+          "end": 42.176
+        },
+        {
+          "word": "variables",
+          "start": 42.176,
+          "end": 42.533
+        },
+        {
+          "word": "and",
+          "start": 42.533,
+          "end": 42.89
+        },
+        {
+          "word": "solves",
+          "start": 42.89,
+          "end": 43.247
+        },
+        {
+          "word": "equations",
+          "start": 43.247,
+          "end": 43.605
+        },
+        {
+          "word": "to",
+          "start": 43.605,
+          "end": 43.962
+        },
+        {
+          "word": "rebuild",
+          "start": 43.962,
+          "end": 44.319
+        },
+        {
+          "word": "them.",
+          "start": 44.319,
+          "end": 44.676
+        }
+      ],
+      "hero_sfx": {
+        "t": 42.301,
+        "ratio": 0.65,
+        "kind": "ding",
+        "gain_db": -14.0
+      }
+    },
+    {
+      "sentence": "Every time you scan a restaurant menu, you're running deep-space recovery math in milliseconds.",
+      "text": "Every time you scan a restaurant menu, you're running deep-space recovery math in milliseconds.",
+      "start": 44.676,
+      "end": 50.05,
+      "words": [
+        {
+          "word": "Every",
+          "start": 44.676,
+          "end": 45.06
+        },
+        {
+          "word": "time",
+          "start": 45.06,
+          "end": 45.444
+        },
+        {
+          "word": "you",
+          "start": 45.444,
+          "end": 45.828
+        },
+        {
+          "word": "scan",
+          "start": 45.828,
+          "end": 46.211
+        },
+        {
+          "word": "a",
+          "start": 46.211,
+          "end": 46.595
+        },
+        {
+          "word": "restaurant",
+          "start": 46.595,
+          "end": 46.979
+        },
+        {
+          "word": "menu,",
+          "start": 46.979,
+          "end": 47.363
+        },
+        {
+          "word": "you're",
+          "start": 47.363,
+          "end": 47.747
+        },
+        {
+          "word": "running",
+          "start": 47.747,
+          "end": 48.131
+        },
+        {
+          "word": "deep-space",
+          "start": 48.131,
+          "end": 48.515
+        },
+        {
+          "word": "recovery",
+          "start": 48.515,
+          "end": 48.898
+        },
+        {
+          "word": "math",
+          "start": 48.898,
+          "end": 49.282
+        },
+        {
+          "word": "in",
+          "start": 49.282,
+          "end": 49.666
+        },
+        {
+          "word": "milliseconds.",
+          "start": 49.666,
+          "end": 50.05
+        }
+      ]
+    }
+  ],
+  "sfx_events": [
+    {
+      "t": 0.0,
+      "kind": "whoosh",
+      "gain_db": -12.0
+    },
+    {
+      "t": 3.461,
+      "kind": "ding",
+      "gain_db": -14.0
+    },
+    {
+      "t": 4.807,
+      "kind": "click",
+      "gain_db": -12.0
+    },
+    {
+      "t": 10.462,
+      "kind": "pop",
+      "gain_db": -12.0
+    },
+    {
+      "t": 16.174,
+      "kind": "whoosh",
+      "gain_db": -12.0
+    },
+    {
+      "t": 21.773,
+      "kind": "click",
+      "gain_db": -12.0
+    },
+    {
+      "t": 26.919,
+      "kind": "ding",
+      "gain_db": -12.0
+    },
+    {
+      "t": 32.178,
+      "kind": "whoosh",
+      "gain_db": -12.0
+    },
+    {
+      "t": 37.89,
+      "kind": "pop",
+      "gain_db": -12.0
+    },
+    {
+      "t": 42.301,
+      "kind": "ding",
+      "gain_db": -14.0
+    },
+    {
+      "t": 44.676,
+      "kind": "click",
+      "gain_db": -12.0
+    }
+  ]
+}

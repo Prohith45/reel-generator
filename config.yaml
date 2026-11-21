@@ -6,11 +6,13 @@
 
 # ── VIDEO RESOLUTION & FORMAT ──────────────────────────────────────────────
 video:
-  visual_mode: "hybrid"          # "images" = 100% static scraped images, "hybrid" = scraped images + up to 3 B-roll videos
+  visual_mode: "hyperframes"          # "images" = 100% static scraped images, "hybrid" = scraped images + up to 3 B-roll videos
   width: 1080                    # Reel width (pixels) - Instagram/YouTube Shorts
   height: 1920                   # Reel height (pixels) - 9:16 aspect ratio
   fps: 30                        # Frames per second
-  codec: "libx264"               # Video codec (libx264 for H.264)
+  codec: "h264_nvenc"            # Video codec: "h264_nvenc" (RTX 5050 hardware acceleration) or "libx264" (CPU fallback)
+  threads: 2                     # MoviePy worker threads (capped to 2 to prevent RAM and CPU spikes)
+  preset: "p4"                   # Fast NVENC hardware encoding preset
   audio_codec: "aac"             # Audio codec
   bitrate: "8000k"               # Video bitrate for quality
   max_broll_inserts: 3           # Max B-Roll inserts
@@ -66,15 +68,15 @@ subtitles:
   font_bold: true               # Bold text
   
   # Colors
-  text_color: [255, 255, 255]   # Main text color RGB (white)
-  highlight_color: [0, 191, 255] # Currently-spoken word highlight (blue)
+  text_color: [255, 255, 255]   # Main text color RGB (pure white)
+  highlight_color: [0, 229, 255] # Currently-spoken word highlight (bright cyan #00E5FF)
   outline_color: [0, 0, 0]      # Text outline/stroke color
   outline_width: 3               # Outline width in pixels
   
   # Background box
   bg_enabled: true               # Show background box behind text
-  bg_color: [0, 0, 0]           # Background box color RGB
-  bg_opacity: 0.65              # Background box opacity
+  bg_color: [10, 14, 22]         # Background box color RGB (dark navy)
+  bg_opacity: 0.88              # Background box opacity (0.88)
   bg_padding: [15, 25, 15, 25]  # Padding [top, right, bottom, left]
   bg_corner_radius: 12          # Rounded corners for bg box
   
@@ -159,6 +161,28 @@ pexels:
   prefer_video: true
   enabled: true
 
+# ── HYPERFRAMES ENGINE (PROGRAMMATIC HTML/CSS/SVG VIDEO) ───────────────────
+hyperframes:
+  enabled: true
+  fps: 30
+  max_diagram_inserts: 2
+
+# ── VISUAL ASSET RESOLVER (3-TIER: LIBRARY -> CACHE -> AI GENERATION) ───────
+visual_resolver:
+  enabled: true
+  library_dir: "assets/visual_library"
+  default_branch: "cs_systems"
+  allow_generate: true
+  save_to_library: true
+  provider: "gemini"            # Primary image provider ("gemini" with fast fallback)
+  gemini_model: "gemini-2.5-flash-image"
+  aspect_ratio: "1:1"
+  dark_matte:
+    enabled: true
+    bg_rgb: [12, 14, 18]        # Target canvas background #0c0e12
+    tolerance: 28.0
+    edge_fade_pct: 0.15
+
 # ── SCRIPT GENERATION ──────────────────────────────────────────────────────
 script:
   llm_mode: "api"                # "api" = Google Gemini cloud API (default), "local" = GGUF via llama-cpp-python
@@ -206,6 +230,13 @@ voice:
     speaker: "Prakash"
     vibe: "1"
     engine: "indic"
+
+  gnani:
+    api_url: "https://tts.gnani.ai/v1/synthesize"
+    lang_code: "te-IN"
+    speaker: "male"
+    sample_rate: 24000
+    audio_format: "wav"
 
 # ── IMAGE SCRAPING ─────────────────────────────────────────────────────────
 scraping:
@@ -321,6 +352,27 @@ overlays:
     despill: null
     eq: null
     crop: null
+
+# ── BLENDER 3D HEADLESS PIPELINE ──────────────────────────────────────────
+blender:
+  executable_path: "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe"
+  render_engine: "BLENDER_EEVEE"      # "BLENDER_EEVEE" in Blender 5.3+
+  samples: 16               # EEVEE sample count for fast GPU/CPU rendering
+  fps: 30                   # 30 fps for short-form reels
+  width: 1080               # 9:16 vertical resolution
+  height: 1920
+  timeout_seconds: 1800     # 30 min render timeout
+
+# ── MOTION 2.5D UI RIG PIPELINE ────────────────────────────────────────────
+motion_25d:
+  fps: 30
+  width: 1080
+  height: 1920
+  perspective: 1400         # Stage perspective in pixels
+  stage_width: 920          # Centered stage width in px (zero horizontal clipping)
+  character_enabled: true   # Bottom-right reaction character
+  theme: "dark_glass"       # "dark_glass", "cyberpunk", or "minimal_blueprint"
+
 
 
 

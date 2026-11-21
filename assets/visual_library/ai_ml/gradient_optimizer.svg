@@ -1,0 +1,10 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Loss Landscape Contour Rings -->
+  <ellipse cx="50" cy="50" rx="42" ry="24" fill="#0F172A" stroke="#EF4444" stroke-width="3" />
+  <ellipse cx="50" cy="50" rx="28" ry="16" fill="none" stroke="#F87171" stroke-width="2" />
+  <ellipse cx="50" cy="50" rx="14" ry="8" fill="none" stroke="#FCA5A5" stroke-width="1.5" />
+  <!-- Descent Momentum Arrow -->
+  <path d="M 22 36 Q 36 60 48 50" fill="none" stroke="#00E5FF" stroke-width="3.5" stroke-linecap="round" />
+  <polygon points="48,50 40,46 44,55" fill="#00E5FF" />
+  <circle cx="50" cy="50" r="3" fill="#10B981" />
+</svg>

@@ -1,0 +1,224 @@
+{
+  "slug": "style_a_smoke_test",
+  "title": "iPhone Keyboard Hidden Physics",
+  "duration": 14.25,
+  "fps": 30,
+  "resolution": [
+    1080,
+    1920
+  ],
+  "chapters": [
+    {
+      "start": 0.0,
+      "end": 2.811,
+      "title": "THE HIDDEN TRICK",
+      "sfx": "whoosh"
+    },
+    {
+      "start": 2.811,
+      "end": 6.453,
+      "title": "DYNAMIC HIT-ZONES",
+      "sfx": "ding"
+    },
+    {
+      "start": 6.453,
+      "end": 9.903,
+      "title": "PREDICTIVE MATRIX",
+      "sfx": "pop"
+    },
+    {
+      "start": 9.903,
+      "end": 14.25,
+      "title": "FLAWLESS ACCURACY",
+      "sfx": "click"
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot_01",
+      "start": 0.0,
+      "end": 2.811,
+      "badge": "BEAT 01",
+      "headline": "Every Key Is Smaller Than Your Thumb",
+      "description": "Yet you type at lightning speed without missing.",
+      "host_pose": "explaining",
+      "asset_slot": "assets/shot_01_proof.svg"
+    },
+    {
+      "id": "shot_02",
+      "start": 2.811,
+      "end": 6.453,
+      "badge": "BEAT 02",
+      "headline": "Invisible Hit Zones Expand In Real Time",
+      "description": "Touch boundaries dynamically resize under every key.",
+      "host_pose": "pointing",
+      "asset_slot": "assets/shot_02_proof.svg"
+    },
+    {
+      "id": "shot_03",
+      "start": 6.453,
+      "end": 9.903,
+      "badge": "BEAT 03",
+      "headline": "The Algorithm Guesses What Comes Next",
+      "description": "Likely characters balloon to capture inaccurate taps.",
+      "host_pose": "shocked",
+      "asset_slot": "assets/shot_03_proof.svg"
+    },
+    {
+      "id": "shot_04",
+      "start": 9.903,
+      "end": 14.25,
+      "badge": "BEAT 04",
+      "headline": "You Never Miss Even When You Are Off",
+      "description": "Invisible predictive math creates effortless typing.",
+      "host_pose": "celebrating",
+      "asset_slot": "assets/shot_04_proof.svg"
+    }
+  ],
+  "script_sentences": [
+    {
+      "sentence": "Every single key is smaller than your thumb.",
+      "text": "Every single key is smaller than your thumb.",
+      "start": 0.0,
+      "end": 2.811,
+      "words": [
+        {
+          "word": "Every",
+          "start": 0.0,
+          "end": 0.562
+        },
+        {
+          "word": "single",
+          "start": 0.562,
+          "end": 1.124
+        },
+        {
+          "word": "key",
+          "start": 1.124,
+          "end": 1.687
+        },
+        {
+          "word": "is smaller",
+          "start": 1.687,
+          "end": 2.249
+        },
+        {
+          "word": "than thumb",
+          "start": 2.249,
+          "end": 2.811
+        }
+      ]
+    },
+    {
+      "sentence": "Invisible hit zones expand across the glass in real time.",
+      "text": "Invisible hit zones expand across the glass in real time.",
+      "start": 2.811,
+      "end": 6.453,
+      "words": [
+        {
+          "word": "Invisible",
+          "start": 2.811,
+          "end": 3.721
+        },
+        {
+          "word": "hit zones",
+          "start": 3.721,
+          "end": 4.632
+        },
+        {
+          "word": "expand",
+          "start": 4.632,
+          "end": 5.543
+        },
+        {
+          "word": "real time",
+          "start": 5.543,
+          "end": 6.453
+        }
+      ]
+    },
+    {
+      "sentence": "The algorithm predicts the exact letter you need next.",
+      "text": "The algorithm predicts the exact letter you need next.",
+      "start": 6.453,
+      "end": 9.903,
+      "words": [
+        {
+          "word": "Algorithm",
+          "start": 6.453,
+          "end": 7.316
+        },
+        {
+          "word": "predicts",
+          "start": 7.316,
+          "end": 8.178
+        },
+        {
+          "word": "exact letter",
+          "start": 8.178,
+          "end": 9.041
+        },
+        {
+          "word": "next",
+          "start": 9.041,
+          "end": 9.903
+        }
+      ]
+    },
+    {
+      "sentence": "So you never miss, even when your fingers are completely off.",
+      "text": "So you never miss, even when your fingers are completely off.",
+      "start": 9.903,
+      "end": 13.8,
+      "words": [
+        {
+          "word": "Never miss",
+          "start": 9.903,
+          "end": 10.877
+        },
+        {
+          "word": "even when",
+          "start": 10.877,
+          "end": 11.852
+        },
+        {
+          "word": "fingers are",
+          "start": 11.852,
+          "end": 12.826
+        },
+        {
+          "word": "completely off",
+          "start": 12.826,
+          "end": 13.8
+        }
+      ]
+    }
+  ],
+  "sfx_events": [
+    {
+      "t": 0.0,
+      "kind": "whoosh",
+      "gain_db": -12.0
+    },
+    {
+      "t": 2.811,
+      "kind": "ding",
+      "gain_db": -12.0
+    },
+    {
+      "t": 4.632,
+      "kind": "pop",
+      "gain_db": -14.0
+    },
+    {
+      "t": 6.453,
+      "kind": "pop",
+      "gain_db": -12.0
+    },
+    {
+      "t": 9.903,
+      "kind": "click",
+      "gain_db": -12.0
+    }
+  ]
+}

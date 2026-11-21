@@ -12,7 +12,7 @@ import re
 import logging
 import time
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, Union, Tuple, List
 try:
     from dotenv import load_dotenv
 except ImportError:
@@ -561,6 +561,145 @@ def _generate_via_api(
     print("\n  [FATAL] API Access Denied. Check your endpoint and API key.")
     print("  Error: API returned empty text.")
     sys.exit(1)
+
+
+def translate_to_telugu_conversational(
+    script_text: str,
+    topic: str = "",
+    config: Optional[Dict[str, Any]] = None,
+    return_sentences: bool = True,
+) -> Union[Tuple[str, List[str], List[str]], str]:
+    """
+    Translate and adapt an English technical script into natural, spoken Telugu (తెలుగు లిపి)
+    via Gemini API, keeping core technical terms (CPU, RAM, Batch File, Cache, Server, API)
+    natural and readable.
+
+    Guarantees 1-to-1 sentence alignment between english_sentences and telugu_sentences.
+
+    Returns:
+        If return_sentences=True: (full_telugu_text, english_sentences, telugu_sentences)
+        If return_sentences=False: full_telugu_text
+    """
+    if not script_text or not script_text.strip():
+        if return_sentences:
+            return "", [], []
+        return ""
+
+    # Clean English sentences (split by punctuation: ., !, ?)
+    raw_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', script_text.strip()) if s.strip()]
+    if not raw_sentences:
+        raw_sentences = [script_text.strip()]
+
+    # Strip any bracketed directives like [diagram: ...] or [action: ...] from subtitle sentences
+    english_sentences = []
+    for s in raw_sentences:
+        clean_s = re.sub(r'\[.*?\]', '', s).strip()
+        if clean_s:
+            english_sentences.append(clean_s)
+    if not english_sentences:
+        english_sentences = raw_sentences
+
+    logger.info(f"[Script] Translating {len(english_sentences)} English sentences to conversational Telugu via Gemini for topic: '{topic}'")
+    try:
+        from openai import OpenAI
+        script_cfg = (config or {}).get("script", {})
+        api_cfg = script_cfg.get("api", {})
+        base_url = api_cfg.get("base_url", "https://generativelanguage.googleapis.com/v1beta/openai/")
+        api_key = api_cfg.get("api_key", "")
+        if not api_key:
+            api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+
+        if not api_key:
+            logger.warning("[Script] No Gemini API key for Telugu translation; returning original text.")
+            if return_sentences:
+                return script_text, english_sentences, english_sentences
+            return script_text
+
+        model_name = api_cfg.get("model_name", "gemini-3.5-flash-lite")
+        client = OpenAI(base_url=base_url, api_key=api_key)
+
+        system_instruction = (
+            "You are an elite Telugu technical communicator and content creator.\n"
+            "Translate each numbered English sentence into natural, engaging, and conversational spoken Telugu (తెలుగు లిపి) "
+            "for a fast-paced short-form educational video voiceover.\n\n"
+            "STRICT RULES:\n"
+            "1. Output EXACTLY the same number of numbered sentences (e.g., '1. ...\n2. ...\n3. ...') corresponding 1-to-1 with the English input.\n"
+            "2. Write the narration primarily in proper Telugu script (తెలుగు లిపి), maintaining natural Telugu flow, tone, and spoken rhythm.\n"
+            "3. Keep core technical terms, acronyms, and programming concepts in English / Latin script or easily recognizable phonetics "
+            "(e.g., 'Batch File', 'BAT File', 'CPU', 'RAM', 'Cache', 'Server', 'API', 'Code', 'Script', 'Windows', 'Terminal', 'Commands', 'Process', 'Operating System'). "
+            "Do NOT over-translate standard technical vocabulary into obscure or artificial Telugu words.\n"
+            "4. Output ONLY the numbered Telugu sentences. Do NOT include markdown bolding, formatting, headers, Romanized pronunciation guides, notes, or explanations."
+        )
+
+        numbered_english = "\n".join(f"{idx+1}. {s}" for idx, s in enumerate(english_sentences))
+        user_content = f"Topic: {topic}\n\nEnglish Sentences:\n{numbered_english}\n\nTranslate into numbered conversational Telugu sentences now:"
+
+        for attempt in range(5):
+            try:
+                response = client.chat.completions.create(
+                    model=model_name,
+                    messages=[
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user", "content": user_content},
+                    ],
+                    temperature=0.3,
+                )
+                raw_te = response.choices[0].message.content or ""
+                clean_te = re.sub(r'\*\*|__|##|###', '', raw_te)
+                clean_te = re.sub(r'^(?:Telugu Script|Spoken Telugu|Translation|Here is the script):\s*', '', clean_te, flags=re.IGNORECASE).strip()
+                
+                # Parse numbered lines
+                lines = [l.strip() for l in clean_te.splitlines() if l.strip() and not l.strip().startswith(('*', '-', 'Note:', 'వివరణ:', '('))]
+                
+                te_dict = {}
+                for line in lines:
+                    m = re.match(r'^(\d+)[\.\:\-\)]\s*(.+)$', line)
+                    if m:
+                        num = int(m.group(1))
+                        content = m.group(2).strip()
+                        te_dict[num] = content
+                
+                telugu_sentences = []
+                if len(te_dict) == len(english_sentences):
+                    telugu_sentences = [te_dict[i + 1] for i in range(len(english_sentences))]
+                elif len(lines) == len(english_sentences):
+                    telugu_sentences = [re.sub(r'^\d+[\.\:\-\)]\s*', '', l).strip() for l in lines]
+                else:
+                    # Fallback line extraction
+                    clean_lines = [re.sub(r'^\d+[\.\:\-\)]\s*', '', l).strip() for l in lines]
+                    if len(clean_lines) >= len(english_sentences):
+                        telugu_sentences = clean_lines[:len(english_sentences)]
+                    else:
+                        full_blob = " ".join(clean_lines)
+                        split_blob = [s.strip() for s in re.split(r'(?<=[.!?।])\s+', full_blob) if s.strip()]
+                        if len(split_blob) == len(english_sentences):
+                            telugu_sentences = split_blob
+                        else:
+                            telugu_sentences = clean_lines + [clean_lines[-1]] * (len(english_sentences) - len(clean_lines))
+
+                final_te = ' '.join(telugu_sentences).strip()
+                if final_te:
+                    logger.info(f"[Script] Spoken Telugu translation ready: {len(final_te)} chars across {len(telugu_sentences)} aligned sentences")
+                    if return_sentences:
+                        return final_te, english_sentences, telugu_sentences
+                    return final_te
+            except Exception as e:
+                err_str = str(e)
+                if "503" in err_str or "529" in err_str or "overloaded" in err_str.lower():
+                    time.sleep(3)
+                    continue
+                else:
+                    logger.warning(f"[Script] Gemini Telugu translation error: {e}")
+                    break
+
+        if return_sentences:
+            return script_text, english_sentences, english_sentences
+        return script_text
+    except Exception as e:
+        logger.error(f"[Script] Failed to run Telugu translation: {e}")
+        if return_sentences:
+            return script_text, english_sentences, english_sentences
+        return script_text
 
 
 

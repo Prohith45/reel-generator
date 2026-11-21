@@ -35,6 +35,12 @@ VIBE_PROFILES = {
     }
 }
 
+SPEAKER_PROFILES = {
+    "Prakash": "{speaker}'s voice is clear, expressive, and natural with a normal pace and balanced pitch, recorded in high studio quality with no background noise.",
+    "Lalitha": "{speaker}'s voice is clear, warm, friendly, and expressive with a clear pace and pleasant pitch, recorded in high studio quality with no background noise.",
+    "Kiran": "{speaker}'s voice is energetic, confident, crisp, and clear with a slightly fast pace, recorded in high quality with no background noise.",
+}
+
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
@@ -56,7 +62,7 @@ def synthesize_indic_tts(
     vibe_profile: str = "1",
 ) -> Optional[str]:
     """
-    Synthesize text using CPU-optimized Indic-Parler-TTS dual-tokenizer model.
+    Synthesize text using GPU-accelerated Indic-Parler-TTS dual-tokenizer model.
     """
     global _indic_tts_model, _indic_tts_tokenizer, _indic_tts_description_tokenizer
     import torch
@@ -67,14 +73,14 @@ def synthesize_indic_tts(
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if device == "cpu":
-        print("\n" + "="*80 + "\n[CRITICAL WARNING] CUDA NOT DETECTED! PyTorch is missing GPU support. Indic TTS will run extremely slowly on the CPU.\n" + "="*80 + "\n", flush=True)
-        logger.warning("[CRITICAL WARNING] CUDA NOT DETECTED! PyTorch is missing GPU support. Indic TTS will run extremely slowly on the CPU.")
-    torch_dtype = torch.float32
+        print("\n" + "="*80 + "\n[CRITICAL WARNING] CUDA NOT DETECTED! PyTorch is missing GPU support. Indic TTS will run slowly on the CPU.\n" + "="*80 + "\n", flush=True)
+        logger.warning("[CRITICAL WARNING] CUDA NOT DETECTED! PyTorch is missing GPU support. Indic TTS will run slowly on the CPU.")
+    torch_dtype = torch.float16 if device == "cuda" else torch.float32
     model_id = "ai4bharat/indic-parler-tts"
 
     try:
         if _indic_tts_model is None:
-            logger.info(f"[Voice] Loading Indic Parler model {model_id} on {device}...")
+            logger.info(f"[Voice] Loading Indic Parler model {model_id} on {device} ({torch_dtype})...")
             _indic_tts_model = ParlerTTSForConditionalGeneration.from_pretrained(model_id).to(device, dtype=torch_dtype)
             _indic_tts_tokenizer = AutoTokenizer.from_pretrained(model_id)
             _indic_tts_description_tokenizer = AutoTokenizer.from_pretrained(_indic_tts_model.config.text_encoder._name_or_path)
@@ -83,11 +89,16 @@ def synthesize_indic_tts(
         tokenizer = _indic_tts_tokenizer
         description_tokenizer = _indic_tts_description_tokenizer
 
-        # 1. Resolve description template based on vibe
-        vibe_data = VIBE_PROFILES.get(str(vibe_profile), VIBE_PROFILES["1"])
-        description_text = vibe_data['template'].format(speaker=speaker)
+        # 1. Resolve description template based on speaker character or vibe
+        if speaker in SPEAKER_PROFILES:
+            description_text = SPEAKER_PROFILES[speaker].format(speaker=speaker)
+            vibe_name = f"Character-{speaker}"
+        else:
+            vibe_data = VIBE_PROFILES.get(str(vibe_profile), VIBE_PROFILES["1"])
+            description_text = vibe_data['template'].format(speaker=speaker)
+            vibe_name = vibe_data['name']
 
-        logger.info(f"[Voice] Indic TTS Config -> Lang: {language}, Speaker: {speaker}, Vibe: {vibe_data['name']}")
+        logger.info(f"[Voice] Indic TTS Config -> Lang: {language}, Speaker: {speaker}, Profile: {vibe_name}, Device: {device}")
 
         # 2. Chunk text to not exceed 300 characters
         def split_text(t, max_chars=300):
@@ -135,8 +146,8 @@ def synthesize_indic_tts(
                     prompt_attention_mask=attention_mask
                 )
 
-            # Cast generation output to CPU and convert to numpy
-            audio_arr = generation[0].cpu().numpy()
+            # Cast generation output to CPU and convert to float32 numpy
+            audio_arr = generation[0].cpu().to(torch.float32).numpy()
             audio_chunk = audio_arr
             all_audio.append(audio_chunk)
 
@@ -145,11 +156,12 @@ def synthesize_indic_tts(
             return None
 
         # Concatenate audio chunks
-        full_audio = np.concatenate(all_audio)
+        full_audio = np.concatenate(all_audio).astype(np.float32)
 
         # Normalize audio array
-        if np.abs(full_audio).max() > 0:
-            full_audio = full_audio / np.abs(full_audio).max()
+        peak = np.abs(full_audio).max()
+        if peak > 0:
+            full_audio = full_audio * (0.95 / peak)
 
         # Save to output path
         sf.write(output_path, full_audio, model.config.sampling_rate)
@@ -161,6 +173,121 @@ def synthesize_indic_tts(
         import traceback
         logger.error(traceback.format_exc())
         return None
+
+
+def synthesize_gnani_tts(
+    text: str,
+    output_path: str,
+    language: str = "te",
+    speaker: str = "male",
+    config: Optional[Dict[str, Any]] = None,
+) -> Optional[str]:
+    """
+    Synthesize speech using Gnani.ai Cloud TTS API for Indian regional languages.
+    """
+    import requests
+    import soundfile as sf
+    import base64
+    import io
+
+    if not text or not text.strip():
+        logger.error("[Voice] Gnani: Empty text provided")
+        return None
+
+    cfg = config or {}
+    voice_cfg = cfg.get("voice", {})
+    gnani_cfg = voice_cfg.get("gnani", {})
+
+    api_key = os.environ.get("GNANI_API_KEY") or gnani_cfg.get("api_key", "")
+    access_key = os.environ.get("GNANI_ACCESS_KEY") or gnani_cfg.get("access_key", "")
+    api_url = gnani_cfg.get("api_url", "https://tts.gnani.ai/v1/synthesize")
+    lang_code = gnani_cfg.get("lang_code", "te-IN" if language in ("te", "Telugu") else f"{language}-IN")
+    sample_rate = gnani_cfg.get("sample_rate", 24000)
+
+    if not api_key and not access_key:
+        logger.warning("[Voice] GNANI_API_KEY / GNANI_ACCESS_KEY not configured in .env or config.yaml")
+        print("\n  [WARNING] Gnani AI Cloud TTS selected but GNANI_API_KEY is empty in .env. Skipping cloud TTS.")
+        return None
+
+    headers = {
+        "Content-Type": "application/json",
+        "x-api-key": api_key,
+        "x-access-key": access_key,
+    }
+
+    import re
+    sentences = re.split(r'(?<=[।\.!?])\s+', text.strip())
+    chunks = []
+    current = ""
+    for s in sentences:
+        if len(current) + len(s) < 350:
+            current += (" " if current else "") + s
+        else:
+            if current:
+                chunks.append(current)
+            current = s
+    if current:
+        chunks.append(current)
+
+    logger.info(f"[Voice] Gnani TTS: Synthesizing {len(chunks)} chunk(s) (Voice: {speaker}, Lang: {lang_code})...")
+    audio_segments = []
+
+    for i, chunk in enumerate(chunks):
+        if not chunk.strip():
+            continue
+        payload = {
+            "text": chunk,
+            "language": lang_code,
+            "voice": speaker.lower(),
+            "audio_format": "wav",
+            "sample_rate": sample_rate,
+        }
+
+        success_chunk = False
+        for attempt in range(3):
+            try:
+                resp = requests.post(api_url, json=payload, headers=headers, timeout=25)
+                if resp.status_code == 200:
+                    content = resp.content
+                    if content.startswith(b"RIFF"):
+                        data, sr = sf.read(io.BytesIO(content))
+                        audio_segments.append(data)
+                        success_chunk = True
+                        break
+                    else:
+                        data_json = resp.json()
+                        b64_audio = data_json.get("audioContent") or data_json.get("audio") or data_json.get("data")
+                        if b64_audio:
+                            raw_wav = base64.b64decode(b64_audio)
+                            data, sr = sf.read(io.BytesIO(raw_wav))
+                            audio_segments.append(data)
+                            success_chunk = True
+                            break
+                        else:
+                            logger.error(f"[Voice] Gnani returned unexpected JSON: {data_json}")
+                else:
+                    logger.warning(f"[Voice] Gnani attempt {attempt+1} failed (Status {resp.status_code}): {resp.text[:150]}")
+                    time.sleep(2)
+            except Exception as e:
+                logger.warning(f"[Voice] Gnani request error on attempt {attempt+1}: {e}")
+                time.sleep(2)
+
+        if not success_chunk:
+            logger.error(f"[Voice] Gnani synthesis failed for chunk {i+1}")
+
+    if not audio_segments:
+        logger.error("[Voice] Gnani synthesis failed for all chunks.")
+        return None
+
+    full_audio = np.concatenate(audio_segments)
+    peak = np.abs(full_audio).max()
+    if peak > 0:
+        full_audio = full_audio * (0.95 / peak)
+
+    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+    sf.write(output_path, full_audio, sample_rate)
+    logger.info(f"[Voice] Gnani TTS synthesis successful: {output_path}")
+    return output_path
 
 
 def synthesize_kokoro(
@@ -351,6 +478,22 @@ def synthesize_speech(
                     return res
                 else:
                     raise Exception("Indic TTS synthesis returned None")
+
+            if engine == "gnani":
+                gnani_cfg = voice_cfg.get("gnani", {})
+                gnani_lang = gnani_cfg.get("lang_code", language)
+                gnani_speaker = gnani_cfg.get("speaker", "male")
+                res = synthesize_gnani_tts(
+                    text=text,
+                    output_path=output_path,
+                    language=gnani_lang,
+                    speaker=gnani_speaker,
+                    config=config
+                )
+                if res:
+                    return res
+                else:
+                    raise Exception("Gnani TTS synthesis returned None")
 
             # Enforce engine isolation gates & fallback routing
             SUPERTONIC_LANGS = {'en', 'ko', 'ja', 'ar', 'bg', 'cs', 'da', 'de', 'el', 'es', 'et', 'fi', 'fr', 'hi', 'hr', 'hu', 'id', 'it', 'lt', 'lv', 'nl', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sv', 'tr', 'uk', 'vi'}

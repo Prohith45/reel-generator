@@ -1,0 +1,321 @@
+{
+  "version": "2.0.0",
+  "total_assets": 34,
+  "domains": {
+    "networking_cloud": [
+      "cisco_router",
+      "cisco_switch",
+      "dns_server",
+      "firewall",
+      "load_balancer",
+      "server_rack",
+      "kubernetes_cluster",
+      "cloud_provider"
+    ],
+    "electronics_embedded": [
+      "microcontroller_mcu",
+      "mosfet_transistor",
+      "op_amp",
+      "pwm_generator",
+      "i2c_spi_bus",
+      "motor_driver",
+      "sensor_node",
+      "battery_supply",
+      "adc_converter"
+    ],
+    "ai_ml": [
+      "transformer_attention",
+      "neural_network",
+      "embedding_matrix",
+      "vector_database",
+      "tokenizer",
+      "gpu_tensor_core",
+      "llm_agent",
+      "gradient_optimizer"
+    ],
+    "cs_systems": [
+      "api_gateway",
+      "cpu_alu",
+      "l1_l2_cache",
+      "ram_memory",
+      "os_kernel",
+      "docker_container",
+      "btree_database",
+      "web_browser",
+      "voyager_spacecraft"
+    ]
+  },
+  "assets": {
+    "cisco_router": {
+      "key": "cisco_router",
+      "domain": "networking_cloud",
+      "title": "Cisco Router",
+      "svg_path": "assets/visual_library/networking_cloud/cisco_router.svg",
+      "png_path": "assets/visual_library/networking_cloud/cisco_router.png",
+      "accent_color": "#00E5FF"
+    },
+    "cisco_switch": {
+      "key": "cisco_switch",
+      "domain": "networking_cloud",
+      "title": "Cisco L3 Switch",
+      "svg_path": "assets/visual_library/networking_cloud/cisco_switch.svg",
+      "png_path": "assets/visual_library/networking_cloud/cisco_switch.png",
+      "accent_color": "#38BDF8"
+    },
+    "dns_server": {
+      "key": "dns_server",
+      "domain": "networking_cloud",
+      "title": "DNS Nameserver (Route 53)",
+      "svg_path": "assets/visual_library/networking_cloud/dns_server.svg",
+      "png_path": "assets/visual_library/networking_cloud/dns_server.png",
+      "accent_color": "#818CF8"
+    },
+    "firewall": {
+      "key": "firewall",
+      "domain": "networking_cloud",
+      "title": "Network Firewall / WAF",
+      "svg_path": "assets/visual_library/networking_cloud/firewall.svg",
+      "png_path": "assets/visual_library/networking_cloud/firewall.png",
+      "accent_color": "#F43F5E"
+    },
+    "load_balancer": {
+      "key": "load_balancer",
+      "domain": "networking_cloud",
+      "title": "Elastic Load Balancer (ELB)",
+      "svg_path": "assets/visual_library/networking_cloud/load_balancer.svg",
+      "png_path": "assets/visual_library/networking_cloud/load_balancer.png",
+      "accent_color": "#A855F7"
+    },
+    "server_rack": {
+      "key": "server_rack",
+      "domain": "networking_cloud",
+      "title": "Bare-Metal Server Rack",
+      "svg_path": "assets/visual_library/networking_cloud/server_rack.svg",
+      "png_path": "assets/visual_library/networking_cloud/server_rack.png",
+      "accent_color": "#34D399"
+    },
+    "kubernetes_cluster": {
+      "key": "kubernetes_cluster",
+      "domain": "networking_cloud",
+      "title": "Kubernetes Cluster (K8s)",
+      "svg_path": "assets/visual_library/networking_cloud/kubernetes_cluster.svg",
+      "png_path": "assets/visual_library/networking_cloud/kubernetes_cluster.png",
+      "accent_color": "#3B82F6"
+    },
+    "api_gateway": {
+      "key": "api_gateway",
+      "domain": "cs_systems",
+      "title": "API Gateway & Reverse Proxy",
+      "svg_path": "assets/visual_library/cs_systems/api_gateway.svg",
+      "png_path": null,
+      "accent_color": "#F59E0B"
+    },
+    "cloud_provider": {
+      "key": "cloud_provider",
+      "domain": "networking_cloud",
+      "title": "Cloud Infrastructure (AWS/GCP)",
+      "svg_path": "assets/visual_library/networking_cloud/cloud_provider.svg",
+      "png_path": "assets/visual_library/networking_cloud/cloud_provider.png",
+      "accent_color": "#0284C7"
+    },
+    "microcontroller_mcu": {
+      "key": "microcontroller_mcu",
+      "domain": "electronics_embedded",
+      "title": "Microcontroller (MCU / SoC)",
+      "svg_path": "assets/visual_library/electronics_embedded/microcontroller_mcu.svg",
+      "png_path": null,
+      "accent_color": "#00E5FF"
+    },
+    "mosfet_transistor": {
+      "key": "mosfet_transistor",
+      "domain": "electronics_embedded",
+      "title": "N-Channel MOSFET",
+      "svg_path": "assets/visual_library/electronics_embedded/mosfet_transistor.svg",
+      "png_path": null,
+      "accent_color": "#10B981"
+    },
+    "op_amp": {
+      "key": "op_amp",
+      "domain": "electronics_embedded",
+      "title": "Operational Amplifier (Op-Amp)",
+      "svg_path": "assets/visual_library/electronics_embedded/op_amp.svg",
+      "png_path": null,
+      "accent_color": "#F43F5E"
+    },
+    "pwm_generator": {
+      "key": "pwm_generator",
+      "domain": "electronics_embedded",
+      "title": "PWM Square Wave Generator",
+      "svg_path": "assets/visual_library/electronics_embedded/pwm_generator.svg",
+      "png_path": null,
+      "accent_color": "#F59E0B"
+    },
+    "i2c_spi_bus": {
+      "key": "i2c_spi_bus",
+      "domain": "electronics_embedded",
+      "title": "I2C / SPI Communication Bus",
+      "svg_path": "assets/visual_library/electronics_embedded/i2c_spi_bus.svg",
+      "png_path": null,
+      "accent_color": "#38BDF8"
+    },
+    "motor_driver": {
+      "key": "motor_driver",
+      "domain": "electronics_embedded",
+      "title": "H-Bridge Motor Driver",
+      "svg_path": "assets/visual_library/electronics_embedded/motor_driver.svg",
+      "png_path": null,
+      "accent_color": "#EC4899"
+    },
+    "sensor_node": {
+      "key": "sensor_node",
+      "domain": "electronics_embedded",
+      "title": "Analog / Digital Sensor Node",
+      "svg_path": "assets/visual_library/electronics_embedded/sensor_node.svg",
+      "png_path": null,
+      "accent_color": "#14B8A6"
+    },
+    "battery_supply": {
+      "key": "battery_supply",
+      "domain": "electronics_embedded",
+      "title": "Lithium Battery Power Rail",
+      "svg_path": "assets/visual_library/electronics_embedded/battery_supply.svg",
+      "png_path": null,
+      "accent_color": "#EAB308"
+    },
+    "adc_converter": {
+      "key": "adc_converter",
+      "domain": "electronics_embedded",
+      "title": "ADC Analog-to-Digital Converter",
+      "svg_path": "assets/visual_library/electronics_embedded/adc_converter.svg",
+      "png_path": null,
+      "accent_color": "#6366F1"
+    },
+    "transformer_attention": {
+      "key": "transformer_attention",
+      "domain": "ai_ml",
+      "title": "Transformer Self-Attention Block",
+      "svg_path": "assets/visual_library/ai_ml/transformer_attention.svg",
+      "png_path": null,
+      "accent_color": "#8B5CF6"
+    },
+    "neural_network": {
+      "key": "neural_network",
+      "domain": "ai_ml",
+      "title": "Deep Neural Network (MLP)",
+      "svg_path": "assets/visual_library/ai_ml/neural_network.svg",
+      "png_path": null,
+      "accent_color": "#EC4899"
+    },
+    "embedding_matrix": {
+      "key": "embedding_matrix",
+      "domain": "ai_ml",
+      "title": "Dense Token Embedding Matrix",
+      "svg_path": "assets/visual_library/ai_ml/embedding_matrix.svg",
+      "png_path": null,
+      "accent_color": "#38BDF8"
+    },
+    "vector_database": {
+      "key": "vector_database",
+      "domain": "ai_ml",
+      "title": "Vector Database (k-NN Similarity)",
+      "svg_path": "assets/visual_library/ai_ml/vector_database.svg",
+      "png_path": null,
+      "accent_color": "#10B981"
+    },
+    "tokenizer": {
+      "key": "tokenizer",
+      "domain": "ai_ml",
+      "title": "Subword BPE Tokenizer",
+      "svg_path": "assets/visual_library/ai_ml/tokenizer.svg",
+      "png_path": null,
+      "accent_color": "#F59E0B"
+    },
+    "gpu_tensor_core": {
+      "key": "gpu_tensor_core",
+      "domain": "ai_ml",
+      "title": "GPU Tensor Core MMA Accelerator",
+      "svg_path": "assets/visual_library/ai_ml/gpu_tensor_core.svg",
+      "png_path": null,
+      "accent_color": "#10B981"
+    },
+    "llm_agent": {
+      "key": "llm_agent",
+      "domain": "ai_ml",
+      "title": "Autonomous LLM Reasoning Agent",
+      "svg_path": "assets/visual_library/ai_ml/llm_agent.svg",
+      "png_path": null,
+      "accent_color": "#06B6D4"
+    },
+    "gradient_optimizer": {
+      "key": "gradient_optimizer",
+      "domain": "ai_ml",
+      "title": "Adam / SGD Gradient Optimizer",
+      "svg_path": "assets/visual_library/ai_ml/gradient_optimizer.svg",
+      "png_path": null,
+      "accent_color": "#EF4444"
+    },
+    "cpu_alu": {
+      "key": "cpu_alu",
+      "domain": "cs_systems",
+      "title": "Arithmetic Logic Unit (ALU)",
+      "svg_path": "assets/visual_library/cs_systems/cpu_alu.svg",
+      "png_path": null,
+      "accent_color": "#3B82F6"
+    },
+    "l1_l2_cache": {
+      "key": "l1_l2_cache",
+      "domain": "cs_systems",
+      "title": "L1/L2 High-Speed CPU Cache",
+      "svg_path": "assets/visual_library/cs_systems/l1_l2_cache.svg",
+      "png_path": null,
+      "accent_color": "#10B981"
+    },
+    "ram_memory": {
+      "key": "ram_memory",
+      "domain": "cs_systems",
+      "title": "DDR5 System RAM Module",
+      "svg_path": "assets/visual_library/cs_systems/ram_memory.svg",
+      "png_path": null,
+      "accent_color": "#F59E0B"
+    },
+    "os_kernel": {
+      "key": "os_kernel",
+      "domain": "cs_systems",
+      "title": "Operating System Kernel / Ring 0",
+      "svg_path": "assets/visual_library/cs_systems/os_kernel.svg",
+      "png_path": null,
+      "accent_color": "#8B5CF6"
+    },
+    "docker_container": {
+      "key": "docker_container",
+      "domain": "cs_systems",
+      "title": "Docker OCI Container Runtime",
+      "svg_path": "assets/visual_library/cs_systems/docker_container.svg",
+      "png_path": null,
+      "accent_color": "#0284C7"
+    },
+    "btree_database": {
+      "key": "btree_database",
+      "domain": "cs_systems",
+      "title": "B+ Tree Index Database Engine",
+      "svg_path": "assets/visual_library/cs_systems/btree_database.svg",
+      "png_path": null,
+      "accent_color": "#EC4899"
+    },
+    "web_browser": {
+      "key": "web_browser",
+      "domain": "cs_systems",
+      "title": "Web Browser Engine (DOM/V8)",
+      "svg_path": "assets/visual_library/cs_systems/web_browser.svg",
+      "png_path": null,
+      "accent_color": "#38BDF8"
+    },
+    "voyager_spacecraft": {
+      "key": "voyager_spacecraft",
+      "domain": "cs_systems",
+      "title": "Nasa Voyager Deep-Space Probe Spacecraft With Golden Record And High Gain Antenna",
+      "png_path": "assets/visual_library/cs_systems/voyager_spacecraft.png",
+      "accent_color": "#00E5FF"
+    }
+  }
+}

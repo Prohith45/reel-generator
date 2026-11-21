@@ -7,6 +7,7 @@ Robust Multi-Language & Modular Version
 
 import os
 import sys
+import re
 import yaml
 import logging
 import shutil
@@ -400,13 +401,15 @@ def get_overlay_choice() -> Optional[str]:
 # CORE PIPELINE LOGIC
 # ============================================================================
 
-def setup_voice_and_language(config: dict, is_series: bool = False):    options = [
-        "Kokoro TTS (Premium Educational & International)",
+def setup_voice_and_language(config: dict, is_series: bool = False):
+    options = [
+        "Kokoro TTS (Premium Educational & International - Default)",
         "Supertonic (English and other international languages)",
-        "Indic TTS (Local Indian languages - CPU Optimized)"
+        "Indic Parler-TTS (Local Indian languages on GPU)",
+        "Gnani AI Cloud TTS (Indian Regional Languages Cloud API)"
     ]
     
-    engine_idx = get_choice("Select TTS Engine (1-3)", options, allow_default=1)
+    engine_idx = get_choice("Select TTS Engine (1-4)", options, allow_default=1)
     
     speaker_id = 0
     selected_lang_code = "en"
@@ -421,6 +424,8 @@ def setup_voice_and_language(config: dict, is_series: bool = False):    options
         config["voice"]["telugu"] = {}
     if "indic" not in config["voice"]:
         config["voice"]["indic"] = {}
+    if "gnani" not in config["voice"]:
+        config["voice"]["gnani"] = {}
         
     if engine_idx == 1:
         # Kokoro TTS Setup
@@ -571,12 +576,12 @@ def setup_voice_and_language(config: dict, is_series: bool = False):    options
         # STEP A: Language Selection
         print("\n  STEP A: Language Selection")
         indic_langs_map = {
-            "Telugu": "te",
-            "Hindi": "hi",
+            "Telugu (తెలుగు)": "te",
+            "Hindi (हिन्दी)": "hi",
             "English": "en",
-            "Bengali": "bn",
-            "Kannada": "kn",
-            "Tamil": "ta"
+            "Bengali (বাংলা)": "bn",
+            "Kannada (ಕನ್ನಡ)": "kn",
+            "Tamil (தமிழ்)": "ta"
         }
         indic_langs_options = list(indic_langs_map.keys())
         lang_choice = get_choice("Select language (1-6)", indic_langs_options, allow_default=1)
@@ -584,18 +589,18 @@ def setup_voice_and_language(config: dict, is_series: bool = False):    options
         selected_lang_code = indic_langs_map[selected_lang_name]
         
         # STEP B: Speaker Selection
-        print(f"\n  STEP B: Speaker Selection FOR {selected_lang_name.upper()}")
+        print(f"\n  STEP B: Speaker Selection FOR {selected_lang_code.upper()}")
         supported_speakers = {
-            'Telugu': ['Prakash', 'Lalitha'],
-            'Hindi': ['Rohit', 'Divya'],
-            'English': ['Thoma', 'Mary'],
-            'Bengali': ['Arjun', 'Aditi'],
-            'Kannada': ['Suresh', 'Anu'],
-            'Tamil': ['Jaya']
+            'te': ['Prakash (Male - Recommended)', 'Lalitha (Female - Recommended)', 'Kiran (Male)'],
+            'hi': ['Rohit (Male)', 'Divya (Female)'],
+            'en': ['Thoma', 'Mary'],
+            'bn': ['Arjun', 'Aditi'],
+            'kn': ['Suresh', 'Anu'],
+            'ta': ['Jaya']
         }
-        speakers_options = supported_speakers[selected_lang_name]
+        speakers_options = supported_speakers.get(selected_lang_code, ['Prakash (Male - Recommended)', 'Lalitha (Female - Recommended)'])
         speaker_choice = get_choice("Select speaker", speakers_options, allow_default=1)
-        selected_speaker = speakers_options[speaker_choice - 1]
+        selected_speaker = speakers_options[speaker_choice - 1].split()[0]
         
         # STEP C: Vibe Profile Selection
         print("\n  STEP C: Vibe Profile Selection")
@@ -610,16 +615,48 @@ def setup_voice_and_language(config: dict, is_series: bool = False):    options
         # Populate config
         config["voice"]["language"] = selected_lang_code
         config["voice"]["engine"] = "indic"
-        config["voice"]["telugu"]["engine"] = "indic"
-        config["voice"]["english"]["engine"] = "indic"
+        config["voice"].setdefault("telugu", {})["engine"] = "indic"
+        config["voice"].setdefault("english", {})["engine"] = "indic"
         config["voice"]["indic"] = {
-            "language": selected_lang_name,
+            "language": "Telugu" if selected_lang_code == "te" else selected_lang_name,
             "lang_code": selected_lang_code,
             "speaker": selected_speaker,
             "vibe": selected_vibe,
             "engine": "indic"
         }
-        
+        speaker_id = 0
+
+    elif engine_idx == 4:
+        # Gnani AI Cloud TTS
+        print("\n  [GNANI AI CLOUD TTS CONFIGURATION]")
+        print("  STEP A: Regional Language Selection")
+        gnani_langs = [
+            ("te", "Telugu (తెలుగు - Default)"),
+            ("hi", "Hindi (हिन्दी)"),
+            ("ta", "Tamil (தமிழ்)"),
+            ("kn", "Kannada (ಕನ್ನಡ)"),
+            ("ml", "Malayalam (മലയാളം)"),
+        ]
+        gnani_lang_idx = get_choice("Select language", gnani_langs, allow_default=1)
+        selected_lang_code = gnani_langs[gnani_lang_idx - 1][0]
+
+        print(f"\n  STEP B: Voice Selection FOR {selected_lang_code.upper()}")
+        gnani_voices = [
+            ("male", f"Male Voice ({selected_lang_code}-IN - Default)"),
+            ("female", f"Female Voice ({selected_lang_code}-IN)"),
+        ]
+        gnani_voice_idx = get_choice("Select voice", gnani_voices, allow_default=1)
+        selected_speaker = gnani_voices[gnani_voice_idx - 1][0]
+
+        config["voice"]["language"] = selected_lang_code
+        config["voice"]["engine"] = "gnani"
+        config["voice"].setdefault("telugu", {})["engine"] = "gnani"
+        config["voice"].setdefault("english", {})["engine"] = "gnani"
+        config["voice"]["gnani"] = {
+            "lang_code": f"{selected_lang_code}-IN",
+            "speaker": selected_speaker,
+            "sample_rate": 24000,
+        }
         speaker_id = 0
 
     # Determine script source (Auto/Manual)
@@ -712,7 +749,8 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
         
         # Voice & Language Setup
         tts_engine = getattr(cli_args, "tts", None) or "kokoro"
-        selected_lang_code = getattr(cli_args, "language", None) or "en"
+        selected_lang_code = getattr(cli_args, "language", None) or getattr(cli_args, "lang", None) or "en"
+        cli_speaker = getattr(cli_args, "speaker", None) or getattr(cli_args, "voice_id", None)
         script_source = "auto"
         speaker_id = 0
         
@@ -721,17 +759,27 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
         if tts_engine == "kokoro":
             config["voice"].setdefault("english", {})["engine"] = "kokoro"
             config["voice"].setdefault("telugu", {})["engine"] = "kokoro"
-            voice_id = getattr(cli_args, "voice_id", None) or "am_adam"
+            voice_id = cli_speaker or "am_adam"
             config["voice"].setdefault("kokoro", {})["voice_id"] = voice_id
             config["voice"]["kokoro"]["lang_code"] = "a"
         elif tts_engine == "supertonic":
             config["voice"].setdefault("english", {})["engine"] = "supertonic"
             config["voice"].setdefault("telugu", {})["engine"] = "supertonic"
-            config["voice"].setdefault("supertonic", {})["voice"] = getattr(cli_args, "voice_id", None) or "M1.json"
+            config["voice"].setdefault("supertonic", {})["voice"] = cli_speaker or "M1.json"
         elif tts_engine == "indic":
             config["voice"].setdefault("english", {})["engine"] = "indic"
             config["voice"].setdefault("telugu", {})["engine"] = "indic"
+            indic_speaker = cli_speaker or ("Prakash" if selected_lang_code == "te" else "Rohit")
             config["voice"].setdefault("indic", {})["engine"] = "indic"
+            config["voice"]["indic"]["language"] = "Telugu" if selected_lang_code == "te" else "English"
+            config["voice"]["indic"]["speaker"] = indic_speaker
+            config["voice"]["indic"]["vibe"] = "1"
+        elif tts_engine == "gnani":
+            config["voice"].setdefault("english", {})["engine"] = "gnani"
+            config["voice"].setdefault("telugu", {})["engine"] = "gnani"
+            config["voice"].setdefault("gnani", {})["engine"] = "gnani"
+            config["voice"]["gnani"]["speaker"] = cli_speaker or "male"
+            config["voice"]["gnani"]["lang_code"] = f"{selected_lang_code}-IN"
             
         # Overlay Resolution
         raw_overlay = getattr(cli_args, "overlay", "4")
@@ -765,8 +813,12 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
             config.setdefault("video", {})["visual_mode"] = raw_visuals
             config.setdefault("broll", {})["enabled"] = (raw_visuals == "hybrid")
         else:
-            visual_mode = config.get("video", {}).get("visual_mode", "hybrid")
+            visual_mode = config.get("video", {}).get("visual_mode", "hyperframes")
             config.setdefault("broll", {})["enabled"] = (visual_mode == "hybrid")
+
+        raw_model = getattr(cli_args, "model", None)
+        if raw_model:
+            config.setdefault("blender", {})["model_path"] = raw_model
     else:
         # ── Interactive CLI Mode ──
         print_section("📝 SINGLE VIDEO SETUP")
@@ -801,7 +853,25 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
         ct_idx = get_choice("Select content type", CONTENT_TYPES, allow_default=1)
         content_type = CONTENT_TYPES[ct_idx - 1]
         
-        duration = get_number("Approximate video length (seconds)", default=60, min_val=15, max_val=300)
+        print("\n  Reel Duration:")
+        dur_choices = [
+            "40 seconds (Fast-paced Short / Viral retention)",
+            "50 seconds (Standard Reel - Default)",
+            "60 seconds (Full 1-Minute Reel)",
+            "120 seconds (2-Minute In-Depth Educational Reel)",
+            "Custom duration in seconds",
+        ]
+        dur_idx = get_choice("Select duration", dur_choices, allow_default=2)
+        if dur_idx == 1:
+            duration = 40
+        elif dur_idx == 2:
+            duration = 50
+        elif dur_idx == 3:
+            duration = 60
+        elif dur_idx == 4:
+            duration = 120
+        else:
+            duration = get_number("Enter custom duration (seconds)", default=50, min_val=15, max_val=300)
         
         print("\n  Target Audience:")
         aud_idx = get_choice("Select audience", AUDIENCES, allow_default=1)
@@ -825,30 +895,63 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
             print_error(f"Language code '{selected_lang_code}' is not supported.")
             sys.exit(1)
         
-        # NEW: Interactive Overlay Selection
-        overlay_path = get_overlay_choice()
-        
-        print("\n  OGGY INTRO:")
-        intro_choices = ["ADD THE INTRO", "NO INTRO"]
-        intro_idx = get_choice("Select intro option", intro_choices, allow_default=2)
-        use_oggy_intro = (intro_idx == 1)
-        config["use_oggy_intro"] = use_oggy_intro
+        # Check if standalone 3D / 2.5D visual mode was already pre-selected
+        pre_visual = (getattr(cli_args, "visuals", None) if cli_args else None) or config.get("video", {}).get("visual_mode")
+        if pre_visual in ("blender_3d", "motion_25d"):
+            overlay_path = None
+            use_oggy_intro = False
+            config["use_oggy_intro"] = False
+        else:
+            # Interactive Overlay Selection
+            overlay_path = get_overlay_choice()
+            
+            print("\n  OGGY INTRO:")
+            intro_choices = ["ADD THE INTRO", "NO INTRO"]
+            intro_idx = get_choice("Select intro option", intro_choices, allow_default=2)
+            use_oggy_intro = (intro_idx == 1)
+            config["use_oggy_intro"] = use_oggy_intro
 
         # Visual Media Mode Selection
         raw_visuals = getattr(cli_args, "visuals", None) if cli_args else None
         if raw_visuals:
             config.setdefault("video", {})["visual_mode"] = raw_visuals
             config.setdefault("broll", {})["enabled"] = (raw_visuals == "hybrid")
+        elif pre_visual in ("blender_3d", "motion_25d"):
+            config.setdefault("video", {})["visual_mode"] = pre_visual
+            config.setdefault("broll", {})["enabled"] = False
         else:
             print("\n  Visual Media Mode:")
             visual_choices = [
+                "HyperFrames + Images (Kinetic HTML/CSS Hook & Animated Diagrams + Static Images - Recommended)",
+                "Full HyperFrames (100% Programmatic HTML/CSS/SVG Video)",
+                "Only Images (100% Static Technical Diagrams)",
                 "Videos + Images (Hybrid B-Roll + Technical Diagrams)",
-                "Only Images (100% Static Technical Diagrams)"
+                "3D CAD Engineering Cutaway (Blender Headless - Hardware/Mechanical)",
+                "Motion 2.5D Vector Animation Rig (HyperFrames Code-Gen - Custom SVG & Systems)",
             ]
             visual_idx = get_choice("Select visual mode", visual_choices, allow_default=1)
-            visual_mode = "hybrid" if visual_idx == 1 else "images"
+            visual_mode_map = {
+                1: "hyperframes",
+                2: "hyperframes_full",
+                3: "images",
+                4: "hybrid",
+                5: "blender_3d",
+                6: "motion_25d",
+            }
+            visual_mode = visual_mode_map.get(visual_idx, "hyperframes")
             config.setdefault("video", {})["visual_mode"] = visual_mode
             config.setdefault("broll", {})["enabled"] = (visual_mode == "hybrid")
+
+        raw_model = getattr(cli_args, "model", None) if cli_args else None
+        if raw_model:
+            config.setdefault("blender", {})["model_path"] = raw_model
+
+        # For standalone 3D / 2.5D modes, completely bypass cartoon intros and Oggy overlays
+        active_visual_mode = config.get("video", {}).get("visual_mode")
+        if active_visual_mode in ("blender_3d", "motion_25d"):
+            use_oggy_intro = False
+            config["use_oggy_intro"] = False
+            overlay_path = None
     
     print_section("🚀 GENERATING REEL")
     
@@ -879,20 +982,43 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
     
     print_success(f"English script generated: {len(script_text.split())} words")
     
-    # ── STEP 1.5: Prepare Voice Text ──
-    voice_text = process_translation_layer(script_text, selected_lang_code, script_source, config, topic)
+    # ── STEP 1.5: Prepare Voice Text & Aligned Sentences ──
+    # Clean base English sentences (used for aligned English subtitles & search queries)
+    english_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', script_text.strip()) if s.strip()]
+    if not english_sentences:
+        english_sentences = split_text_to_sentences(script_text)
+
+    if selected_lang_code == "te":
+        from src.script_engine import translate_to_telugu_conversational
+        print_info("Step 1.5/5: Adapting script into spoken conversational Telugu (తెలుగు లిపి) for voiceover...")
+        voice_text, en_sents, te_sents = translate_to_telugu_conversational(
+            script_text, topic=topic, config=config, return_sentences=True
+        )
+        if en_sents and len(en_sents) == len(te_sents):
+            english_sentences = en_sents
+            telugu_sentences = te_sents
+        else:
+            telugu_sentences = te_sents or [voice_text]
+        print_success(f"Conversational Telugu voiceover ready ({len(voice_text)} chars, {len(telugu_sentences)} aligned sentences)")
+    elif selected_lang_code != "en":
+        voice_text = process_translation_layer(script_text, selected_lang_code, script_source, config, topic)
+        telugu_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', voice_text.strip()) if s.strip()]
+    else:
+        voice_text = script_text
+        telugu_sentences = english_sentences
+
     if not voice_text: return None
     
     # ── STEP 2: Generate Voice ──
     print_info("Step 2/5: Synthesizing voiceover...")
     target_language = config["voice"]["language"]
     lang_key = "english" if target_language == "en" else "telugu"
-    engine_name = config.get("voice", {}).get(lang_key, {}).get("engine", "unknown")
+    engine_name = config.get("voice", {}).get(lang_key, {}).get("engine", config.get("voice", {}).get("engine", "unknown"))
     
     # Save audio with descriptive name to persistent outputs/audio/
     audio_filename = f"{safe_topic}_{selected_lang_code}_{engine_name}_{timestamp}.wav"
     audio_path = str(tts_dir / audio_filename)
-    result = synthesize_speech(text=voice_text, output_path=audio_path, speaker_id=speaker_id, config=config)
+    result = synthesize_speech(text=voice_text, output_path=audio_path, speaker_id=speaker_id, language=selected_lang_code, config=config)
     if not result:
         print_error("Voice synthesis failed!")
         return None
@@ -902,28 +1028,48 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
     
     # ── STEP 3: Parse sentences & extract keywords ──
     print_info("Step 3/5: Analyzing script & extracting keywords...")
-    sentences = split_text_to_sentences(script_text)
-    timings = estimate_sentence_timings(sentences, audio_duration)
-    search_queries = extract_search_queries(timings, topic=topic, config=config)
+    # Timing & Subtitle calculation:
+    # 1. Spoken duration is determined by the Telugu voiceover audio.
+    # 2. Subtitles ALWAYS display English sentences, aligned 1-to-1 with the Telugu sentence durations.
+    if selected_lang_code != "en" and telugu_sentences and len(telugu_sentences) == len(english_sentences):
+        spoken_timings = estimate_sentence_timings(telugu_sentences, audio_duration)
+        subtitle_timings = []
+        for idx, sp_timing in enumerate(spoken_timings):
+            en_sent = english_sentences[idx]
+            subtitle_timings.append({
+                "text": en_sent,
+                "start": sp_timing["start"],
+                "end": sp_timing["end"],
+                "words": en_sent.split(),
+            })
+    else:
+        subtitle_timings = estimate_sentence_timings(english_sentences, audio_duration)
     
+    search_queries = extract_search_queries(subtitle_timings, topic=topic, config=config)
     total_queries = sum(len(sq["queries"]) for sq in search_queries)
-    print_success(f"Found {len(sentences)} sentences, {total_queries} search queries")
+    print_success(f"Found {len(english_sentences)} sentences, {total_queries} search queries")
     
     # ── STEP 4: Scrape Images ──
-    print_info("Step 4/5: Scraping images...")
+    visual_mode = config.get("video", {}).get("visual_mode", "hyperframes")
     images_dir = str(persistent_images_dir / f"{safe_topic}_{timestamp}")
-    target_images = max(1, int(audio_duration / 4))
-    image_map = scrape_images_for_video(search_queries=search_queries, output_dir=images_dir, config=config, target_images=target_images)
-    total_images = len([img for img in image_map.values() if img])
-    downloaded_slots = 0
-    fallback_slots = 0
-    for path in image_map.values():
-        if path:
-            if "assets/icons" in path.replace("\\", "/") or "assets/templates" in path.replace("\\", "/"):
-                fallback_slots += 1
-            else:
-                downloaded_slots += 1
-    print_success(f"Saved {total_images} images ({downloaded_slots} downloaded, {fallback_slots} local fallbacks) → {images_dir}")
+    if visual_mode in ("hyperframes_full", "blender_3d", "motion_25d"):
+        print_info(f"Step 4/5: Skipping image scraping ({visual_mode} standalone master mode active)...")
+        image_map = {idx: "" for idx in range(len(search_queries))}
+        print_success(f"{visual_mode} standalone mode active. Bypassed external image scraping.")
+    else:
+        print_info("Step 4/5: Scraping images...")
+        target_images = max(1, int(audio_duration / 4))
+        image_map = scrape_images_for_video(search_queries=search_queries, output_dir=images_dir, config=config, target_images=target_images)
+        total_images = len([img for img in image_map.values() if img])
+        downloaded_slots = 0
+        fallback_slots = 0
+        for p in image_map.values():
+            if p:
+                if "assets/icons" in p.replace("\\", "/") or "assets/templates" in p.replace("\\", "/"):
+                    fallback_slots += 1
+                else:
+                    downloaded_slots += 1
+        print_success(f"Saved {total_images} images ({downloaded_slots} downloaded, {fallback_slots} local fallbacks) → {images_dir}")
     
     # ── STEP 5: Compose Video ──
     print_info("Step 5/5: Composing video...")
@@ -933,12 +1079,12 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
     video_path = compose_video(
         script_text=script_text,
         audio_path=audio_path,
-        sentence_timings=timings,
+        sentence_timings=subtitle_timings,
         image_map=image_map,
         output_path=output_path,
         config=config,
         animation_style=animation_style,
-        language=target_language,
+        language="en",
         overlay_path=overlay_path,
         topic=topic,
     )
@@ -1030,13 +1176,30 @@ def generate_series(config: dict, cli_args: Optional[argparse.Namespace] = None)
     # Visual Media Mode Selection
     print("\n  Visual Media Mode:")
     visual_choices = [
+        "HyperFrames + Images (Kinetic HTML/CSS Hook & Animated Diagrams + Static Images - Recommended)",
+        "Full HyperFrames (100% Programmatic HTML/CSS/SVG Video)",
+        "Only Images (100% Static Technical Diagrams)",
         "Videos + Images (Hybrid B-Roll + Technical Diagrams)",
-        "Only Images (100% Static Technical Diagrams)"
+        "3D CAD Engineering Cutaway (Blender Headless - Hardware/Mechanical)",
+        "Motion 2.5D Vector Animation Rig (HyperFrames Code-Gen - Custom SVG & Systems)",
     ]
     visual_idx = get_choice("Select visual mode", visual_choices, allow_default=1)
-    visual_mode = "hybrid" if visual_idx == 1 else "images"
+    visual_mode_map = {
+        1: "hyperframes",
+        2: "hyperframes_full",
+        3: "images",
+        4: "hybrid",
+        5: "blender_3d",
+        6: "motion_25d",
+    }
+    visual_mode = visual_mode_map.get(visual_idx, "hyperframes")
     config.setdefault("video", {})["visual_mode"] = visual_mode
     config.setdefault("broll", {})["enabled"] = (visual_mode == "hybrid")
+
+    if visual_mode in ("blender_3d", "motion_25d"):
+        use_oggy_intro = False
+        config["use_oggy_intro"] = False
+        overlay_path = None
     
     print_section("🚀 GENERATING VIDEO SERIES")
     
@@ -1069,26 +1232,66 @@ def generate_series(config: dict, cli_args: Optional[argparse.Namespace] = None)
         lang_key = "english" if target_language == "en" else "telugu"
         engine_name = config.get("voice", {}).get(lang_key, {}).get("engine", "unknown")
         
-        # ── STEP 1.5: Prepare Voice Text ──
-        voice_text = process_translation_layer(ep_script, selected_lang_code, script_source, config, ep_title)
+        # ── STEP 1.5: Prepare Voice Text & Aligned Sentences ──
+        ep_english_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', ep_script.strip()) if s.strip()]
+        if not ep_english_sentences:
+            ep_english_sentences = split_text_to_sentences(ep_script)
+
+        if selected_lang_code == "te":
+            from src.script_engine import translate_to_telugu_conversational
+            voice_text, en_sents, te_sents = translate_to_telugu_conversational(
+                ep_script, topic=ep_title, config=config, return_sentences=True
+            )
+            if en_sents and len(en_sents) == len(te_sents):
+                ep_english_sentences = en_sents
+                ep_telugu_sentences = te_sents
+            else:
+                ep_telugu_sentences = te_sents or [voice_text]
+        elif selected_lang_code != "en":
+            voice_text = process_translation_layer(ep_script, selected_lang_code, script_source, config, ep_title)
+            ep_telugu_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', voice_text.strip()) if s.strip()]
+        else:
+            voice_text = ep_script
+            ep_telugu_sentences = ep_english_sentences
+
         if not voice_text: continue
         
         # ── STEP 2: Generate Voice ──
         # Save audio with descriptive name to persistent outputs/audio/
         audio_filename = f"{safe_ep_title}_EP{ep_num:02d}_{selected_lang_code}_{engine_name}_{timestamp}.wav"
         audio_path = str(tts_dir / audio_filename)
-        synthesize_speech(text=voice_text, output_path=audio_path, speaker_id=speaker_id, config=config)
+        synthesize_speech(text=voice_text, output_path=audio_path, speaker_id=speaker_id, language=selected_lang_code, config=config)
         audio_duration = get_audio_duration(audio_path)
         
         # ── STEP 3: Analysis ──
-        sentences = split_text_to_sentences(ep_script)
-        timings = estimate_sentence_timings(sentences, audio_duration)
-        search_queries = extract_search_queries(timings, topic=ep_title, config=config)
+        # Timing & Subtitle calculation:
+        # 1. Spoken duration is determined by the Telugu voiceover audio.
+        # 2. Subtitles ALWAYS display English sentences, aligned 1-to-1 with the Telugu sentence durations.
+        if selected_lang_code != "en" and ep_telugu_sentences and len(ep_telugu_sentences) == len(ep_english_sentences):
+            spoken_timings = estimate_sentence_timings(ep_telugu_sentences, audio_duration)
+            subtitle_timings = []
+            for idx, sp_timing in enumerate(spoken_timings):
+                en_sent = ep_english_sentences[idx]
+                subtitle_timings.append({
+                    "text": en_sent,
+                    "start": sp_timing["start"],
+                    "end": sp_timing["end"],
+                    "words": en_sent.split(),
+                })
+        else:
+            subtitle_timings = estimate_sentence_timings(ep_english_sentences, audio_duration)
+
+        search_queries = extract_search_queries(subtitle_timings, topic=ep_title, config=config)
         
         # ── STEP 4: Scrape ──
-        images_dir = str(persistent_images_dir / f"{safe_ep_title}_EP{ep_num:02d}_{timestamp}")
-        target_images = max(1, int(audio_duration / 4))
-        image_map = scrape_images_for_video(search_queries=search_queries, output_dir=images_dir, config=config, target_images=target_images)
+        visual_mode = config.get("video", {}).get("visual_mode", "hyperframes")
+        if visual_mode == "hyperframes_full":
+            logger.info("Skipping image scraping (100% HyperFrames programmatic mode active)...")
+            image_map = {idx: "" for idx in range(len(search_queries))}
+        else:
+            images_dir = str(persistent_images_dir / f"{safe_ep_title}_EP{ep_num:02d}_{timestamp}")
+            target_images = max(1, int(audio_duration / 4))
+            image_map = scrape_images_for_video(search_queries=search_queries, output_dir=images_dir, config=config, target_images=target_images)
         
         # ── STEP 5: Compose ──
         output_filename = f"{safe_topic}_EP{ep_num:02d}_{selected_lang_code}_{engine_name}_{timestamp}.mp4"
@@ -1101,12 +1304,12 @@ def generate_series(config: dict, cli_args: Optional[argparse.Namespace] = None)
         video_path = compose_video(
             script_text=ep_script,
             audio_path=audio_path,
-            sentence_timings=timings,
+            sentence_timings=subtitle_timings,
             image_map=image_map,
             output_path=output_path,
             config=config,
             animation_style=ep_style,
-            language=target_language,
+            language="en",
             overlay_path=overlay_path,
             topic=ep_title,
         )
@@ -1176,20 +1379,24 @@ def main():
         "--tts",
         type=str,
         default="kokoro",
-        choices=["kokoro", "supertonic", "indic"],
+        choices=["kokoro", "supertonic", "indic", "gnani"],
         help="TTS engine (default: kokoro)",
     )
     parser.add_argument(
+        "--speaker",
         "--voice-id",
+        dest="speaker",
         type=str,
         default=None,
-        help="TTS voice ID (e.g. am_adam for kokoro, M1.json for supertonic)",
+        help="Voice/speaker character (e.g. Prakash, Lalitha, Kiran for Indic; male, female for Gnani; am_adam for Kokoro)",
     )
     parser.add_argument(
+        "--lang",
         "--language",
+        dest="language",
         type=str,
         default="en",
-        help="Spoken language code (default: en)",
+        help="Spoken language code: 'en' (English), 'te' (Telugu), 'hi', 'ta', 'kn', 'ml' (default: en)",
     )
     parser.add_argument(
         "--overlay",
@@ -1215,9 +1422,15 @@ def main():
         "--visuals",
         "--media-mode",
         dest="visuals",
-        choices=["images", "hybrid"],
+        choices=["images", "hybrid", "hyperframes", "hyperframes_full", "blender_3d", "motion_25d"],
         default=None,
-        help="Visual mode: 'images' (only static images) or 'hybrid' (videos + images)",
+        help="Visual mode: 'images' (static only), 'hybrid' (videos+images), 'hyperframes' (kinetic hook & diagrams + images), 'hyperframes_full' (100%% programmatic HTML/CSS/SVG), 'blender_3d' (3D CAD engineering animation via Blender bpy), 'motion_25d' (2.5D interactive UI rig & character)",
+    )
+    parser.add_argument(
+        "--model",
+        dest="model",
+        default=None,
+        help="Optional 3D CAD model file from assets/3d_models/ or path (.glb, .gltf, .obj, .stl)",
     )
     parser.add_argument(
         "--non-interactive",
@@ -1234,6 +1447,11 @@ def main():
         config.setdefault("video", {})["visual_mode"] = args.visuals
         config.setdefault("broll", {})["enabled"] = (args.visuals == "hybrid")
         print_info(f"Visual media mode overridden via CLI: {args.visuals}")
+
+    # ── Override model from CLI ──
+    if args.model:
+        config.setdefault("blender", {})["model_path"] = args.model
+        print_info(f"Custom 3D CAD model overridden via CLI: {args.model}")
 
     # ── Override llm_mode from CLI ──
     if args.llm:
@@ -1273,25 +1491,83 @@ def main():
             print_error(f"[FATAL] Reel generation failed or output invalid for topic: {args.topic}")
             sys.exit(1)
 
-    # ── Interactive Execution Branch ──
-    options = [
-        "Single Video - Generate one reel",
-        "Video Series - Generate multiple episode reels",
+    # ── Interactive Execution Branch: Top-Level Pipeline Selector ──
+    print_section("🎛️ REEL GENERATOR PIPELINE SELECTOR")
+    pipeline_choices = [
+        "Pipeline 1 — Oggy & Diagram Reels (Scraped Diagrams, Hybrid B-Roll & Oggy/Cat Overlays)",
+        "Pipeline 2 — Realistic 3D CAD & 2.5D Motion Graphics (Clean Modern Tech Explainers without Overlays)",
+        "Upload Latest Video (Upload most recently rendered video to YouTube/Instagram)",
         "Exit",
     ]
     
-    choice = get_choice("Select mode", options)
+    pipeline_choice = get_choice("Select Pipeline", pipeline_choices)
     
-    if choice == 1:
+    if pipeline_choice == 1:
+        # Pipeline 1: Oggy & Diagram Reels
+        sub_options = [
+            "Single Video - Generate one reel",
+            "Video Series - Generate multiple episode reels",
+        ]
+        sub_choice = get_choice("Select mode", sub_options)
+        if sub_choice == 1:
+            result = generate_single_video(config, cli_args=args)
+            if result:
+                print_section("🎉 DONE!")
+                print_success(f"Your reel is ready: {result}")
+        elif sub_choice == 2:
+            results = generate_series(config, cli_args=args)
+            if results:
+                print_section("🎉 SERIES COMPLETE!")
+    elif pipeline_choice == 2:
+        # Pipeline 2: Realistic 3D CAD & Motion 2.5D Vector Animation Rig
+        print_section("🔬 PIPELINE 2: 3D CAD & MOTION 2.5D RIG")
+        p2_options = [
+            "Motion 2.5D Interactive Vector Animation Rig (HyperFrames Code-Gen - Dynamic SVG)",
+            "Blender 3D CAD Cutaway Animation (Headless EEVEE 3D Cutaway)",
+        ]
+        p2_choice = get_choice("Select 3D / 2.5D Rig Type", p2_options)
+        chosen_visual_mode = "motion_25d" if p2_choice == 1 else "blender_3d"
+        config.setdefault("video", {})["visual_mode"] = chosen_visual_mode
+        config.setdefault("broll", {})["enabled"] = False
+        config["use_oggy_intro"] = False
+        if not args:
+            args = argparse.Namespace()
+        args.visuals = chosen_visual_mode
+        args.overlay = "none"
+        args.intro = "0"
+        
         result = generate_single_video(config, cli_args=args)
         if result:
             print_section("🎉 DONE!")
-            print_success(f"Your reel is ready: {result}")
-    elif choice == 2:
-        results = generate_series(config, cli_args=args)
-        if results:
-            print_section("🎉 SERIES COMPLETE!")
-    elif choice == 3:
+            print_success(f"Your 3D/2.5D reel is ready: {result}")
+    elif pipeline_choice == 3:
+        # Upload Latest Video
+        print_section("📤 UPLOAD LATEST VIDEO")
+        videos_dir = PROJECT_ROOT / "outputs/videos"
+        mp4_files = sorted(videos_dir.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if not mp4_files:
+            print_error("No generated .mp4 videos found in outputs/videos/")
+        else:
+            latest_video = mp4_files[0]
+            print_info(f"Latest video found: {latest_video.name} ({latest_video.stat().st_size / (1024*1024):.2f} MB)")
+            upload_opts = [
+                "Upload to Both (YouTube Shorts + Instagram Reels)",
+                "Upload to YouTube Shorts only",
+                "Upload to Instagram Reels only",
+                "Cancel",
+            ]
+            up_choice = get_choice("Select upload destination", upload_opts)
+            up_map = {1: "both", 2: "youtube", 3: "instagram"}
+            if up_choice in up_map:
+                from orchestrate import run_pipeline
+                raw_stem = latest_video.stem
+                topic_guess = re.sub(r'_\d{8}_\d{6}$', '', raw_stem).replace('_', ' ')
+                run_pipeline(
+                    topic=topic_guess,
+                    upload=up_map[up_choice],
+                    visuals="images",
+                )
+    elif pipeline_choice == 4:
         sys.exit(0)
 
 

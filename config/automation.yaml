@@ -35,30 +35,29 @@ generation:
 # ── TOPIC SELECTION ─────────────────────────────────────────────────────────
 topics:
   # Niche/category for topic generation
-  niche: "technology"                # technology, science, engineering, programming, electronics, ai
+  niche: "electronics"                # technology, science, engineering, programming, electronics, ai
   
   # Predefined topic pool (used when LLM topic generation fails)
   fallback_pool:
-    - "How a CPU executes an instruction"
     - "What is a MOSFET and how does it work"
+    - "How a PN Junction Diode blocks current"
+    - "Understanding Capacitor types and uses"
+    - "How a Transistor amplifies signals"
+    - "How a Buck Converter steps down voltage"
+    - "Understanding Inductors and back EMF"
+    - "How an Op-Amp operates in comparator mode"
+    - "How the 555 Timer IC works internally"
+    - "How a Zener Diode regulates voltage"
+    - "What is Pulse Width Modulation PWM in motor control"
+    - "How a Full Wave Bridge Rectifier converts AC to DC"
+    - "How an LDO Linear Regulator stabilizes voltage"
+    - "How Quartz Crystal Oscillators generate clock pulses"
+    - "Understanding ADC vs DAC signal conversion"
+    - "How a CPU executes an instruction"
     - "Understanding RAM vs Cache memory"
     - "How Bluetooth frequency hopping works"
-    - "What happens when you type a URL"
     - "How a GPU renders graphics"
-    - "Understanding HTTP/3 and QUIC"
     - "What is a Transformer in AI"
-    - "How SSDs store data without moving parts"
-    - "Understanding DNS resolution"
-    - "How PWM controls motor speed"
-    - "What is a Microcontroller vs Microprocessor"
-    - "Understanding Capacitor types and uses"
-    - "How WiFi channels avoid interference"
-    - "What is a Neural Network"
-    - "How Git stores data internally"
-    - "Understanding Reactivity in Vue/Svelte"
-    - "How a Transistor amplifies signals"
-    - "What is Edge Computing"
-    - "Understanding JWT authentication"
   
   # Duplicate prevention
   similarity_threshold: 0.75        # Skip topics too similar to recent (0.0-1.0)

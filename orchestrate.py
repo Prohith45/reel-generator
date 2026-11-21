@@ -18,6 +18,7 @@ import sys
 import json
 import logging
 import argparse
+from typing import Optional, List, Dict, Any
 from pathlib import Path
 from datetime import datetime
 
@@ -58,9 +59,12 @@ def run_pipeline(
     duration: int = 60,
     llm_mode: str = "api",
     tts_engine: str = "kokoro",
+    language: str = "en",
+    speaker: Optional[str] = None,
     overlay: str = "4",
     intro: str = "1",
-    visuals: str = "hybrid",
+    visuals: str = "hyperframes",
+    model: Optional[str] = None,
     dry_run: bool = False,
 ) -> bool:
     """Execute the full 3-step pipeline."""
@@ -68,6 +72,8 @@ def run_pipeline(
     print("\n" + "=" * 65)
     print("🎬  REEL GENERATOR UNIFIED PIPELINE")
     print(f"    Topic:    {topic}")
+    print(f"    Language: {language.upper()}")
+    print(f"    Voice:    {tts_engine.upper()}{f' ({speaker})' if speaker else ''}")
     print(f"    Upload:   {upload.upper()}")
     print(f"    Visuals:  {visuals.upper()}")
     print(f"    Mode:     {'DRY RUN' if dry_run else 'LIVE'}")
@@ -87,9 +93,19 @@ def run_pipeline(
         config["script"] = {}
     config["script"]["llm_mode"] = llm_mode
 
-    # Visual media mode override
+    # Visual media mode configuration
     config.setdefault("video", {})["visual_mode"] = visuals
     config.setdefault("broll", {})["enabled"] = (visuals == "hybrid")
+    if model:
+        config.setdefault("blender", {})["model_path"] = model
+
+    # For pure programmatic, 3D CAD, or 2.5D UI reels, bypass cartoon intro and overlay unless explicitly forced
+    if visuals in ("hyperframes_full", "blender_3d", "motion_25d"):
+        if intro == "1" and "--intro" not in sys.argv:
+            intro = "0"
+        if overlay == "4" and "--overlay" not in sys.argv:
+            overlay = "none"
+    
     
     # Construct arguments namespace for main.py
     cli_args = argparse.Namespace(
@@ -100,12 +116,15 @@ def run_pipeline(
         animation_style="none",
         subtitle_style="fade_up",
         tts=tts_engine,
-        voice_id="am_adam" if tts_engine == "kokoro" else None,
-        language="en",
+        speaker=speaker,
+        voice_id=speaker or ("am_adam" if tts_engine == "kokoro" else "Prakash" if tts_engine == "indic" else None),
+        language=language,
+        lang=language,
         overlay=overlay,
         intro=intro,
         llm=llm_mode,
         visuals=visuals,
+        model=model,
         non_interactive=True,
     )
     
@@ -280,9 +299,23 @@ def main():
     )
     parser.add_argument(
         "--tts",
-        choices=["kokoro", "supertonic", "indic"],
+        choices=["kokoro", "supertonic", "indic", "gnani"],
         default="kokoro",
-        help="Voice synthesis engine (default: kokoro)",
+        help="Voice synthesis engine: kokoro, supertonic, indic, or gnani (default: kokoro)",
+    )
+    parser.add_argument(
+        "--speaker",
+        "--voice-id",
+        dest="speaker",
+        default=None,
+        help="Voice/speaker character (e.g. Prakash, Lalitha, Kiran for Indic; male, female for Gnani; am_adam for Kokoro)",
+    )
+    parser.add_argument(
+        "--lang",
+        "--language",
+        dest="language",
+        default="en",
+        help="Spoken language: 'en' (English), 'te' (Telugu), 'hi', 'ta', 'kn', 'ml' (default: en)",
     )
     parser.add_argument(
         "--overlay",
@@ -298,9 +331,19 @@ def main():
         "--visuals",
         "--media-mode",
         dest="visuals",
-        choices=["images", "hybrid"],
-        default="hybrid",
-        help="Visual mode: 'images' (only static images) or 'hybrid' (videos + images, default: hybrid)",
+        choices=["images", "hybrid", "hyperframes", "hyperframes_full", "blender_3d", "motion_25d"],
+        default="hyperframes",
+        help="Visual mode: 'images' (static only), 'hybrid' (videos+images), 'hyperframes' (kinetic hook & diagrams + images), 'hyperframes_full' (100%% programmatic HTML/CSS/SVG), 'blender_3d' (3D CAD engineering animation via Blender bpy), 'motion_25d' (2.5D interactive UI rig & character, default: hyperframes)",
+    )
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Custom 3D CAD model file in assets/3d_models/ or path (.glb, .gltf, .obj, .stl)",
+    )
+    parser.add_argument(
+        "--niche",
+        default=None,
+        help="Content niche for automated topic generation",
     )
     parser.add_argument(
         "--dry-run",
@@ -316,6 +359,8 @@ def main():
             from automation.topic_planner.planner import create_topic_planner
             from main import load_config
             cfg = load_config()
+            if args.niche:
+                cfg.setdefault("topics", {})["niche"] = args.niche
             planner = create_topic_planner(cfg)
             topic_cfg = planner.select_topic()
             topic = topic_cfg.topic
@@ -330,9 +375,12 @@ def main():
         duration=args.duration,
         llm_mode=args.llm,
         tts_engine=args.tts,
+        language=args.language,
+        speaker=args.speaker,
         overlay=args.overlay,
         intro=args.intro,
         visuals=args.visuals,
+        model=args.model,
         dry_run=args.dry_run,
     )
 

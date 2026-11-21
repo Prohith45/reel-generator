@@ -10,10 +10,14 @@ import time
 import json
 import random
 import logging
+import socket
 from pathlib import Path
 from typing import Optional, Dict, Any, List
 from urllib.parse import quote
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+# Set a safe global socket timeout to prevent hung TCP reads on Windows
+socket.setdefaulttimeout(10.0)
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -793,12 +797,19 @@ def _scrape_ddg_api(query: str, count: int = 5, keywords: list = None, mode: str
     return urls
 
 
-def _scrape_bing_api(query: str, count: int = 5, session: requests.Session = None) -> List[str]:
+def _scrape_bing_api(
+    query: str,
+    count: int = 5,
+    session: requests.Session = None,
+    wait_seconds: Optional[float] = None,
+    aspect_wide: bool = True,
+) -> List[str]:
     """Scrape image URLs from Bing using Selenium."""
     query = preprocess_search_query(query)
-    wait_time = random.uniform(8, 12)
-    logger.info(f"[Image] Respecting rate limit, sleeping for {wait_time:.2f} seconds before Bing call for: '{query}'")
-    time.sleep(wait_time)
+    wait_time = wait_seconds if wait_seconds is not None else random.uniform(8, 12)
+    if wait_time > 0:
+        logger.info(f"[Image] Respecting rate limit, sleeping for {wait_time:.2f} seconds before Bing call for: '{query}'")
+        time.sleep(wait_time)
     urls = []
     
     engineered_query = query
@@ -920,9 +931,10 @@ def _download_single_image(
         logger.info(f"[CACHE] Reused existing image: {url}")
         return save_path
 
+    req_timeout = (3.0, float(timeout) if isinstance(timeout, (int, float)) else timeout[1]) if isinstance(timeout, (int, float, tuple)) else (3.0, 5.0)
     for attempt in range(1, max_retries + 1):
         try:
-            response = session.get(url, timeout=timeout)
+            response = session.get(url, timeout=req_timeout, stream=False)
             response.raise_for_status()
             
             content_type = response.headers.get('content-type', '')
@@ -1152,6 +1164,26 @@ def scrape_primary_topic_images(
     return topic_assets
 
 
+
+BROLL_STOP_WORDS = {
+    'what', 'is', 'how', 'does', 'work', 'works', 'working', 'explain', 'explaining',
+    'the', 'a', 'an', 'to', 'why', 'of', 'and', 'in', 'on', 'at', 'for', 'are', 'do',
+    'can', 'video', 'videos', 'it', 'its', 'you', 'your', 'we', 'our', 'they', 'them',
+    'their', 'this', 'that', 'these', 'those', 'when', 'where', 'which', 'who', 'whom',
+    'from', 'with', 'without', 'into', 'onto', 'about', 'make', 'makes', 'making',
+    'shrink', 'shrinking', 'shrank', 'more', 'most', 'some', 'all', 'any', 'get', 'gets',
+    'getting', 'good', 'best', 'like', 'than', 'then', 'just', 'only', 'very', 'even',
+    'also', 'back', 'well', 'down', 'over', 'under', 'here', 'there', 'inside', 'outside',
+    'real', 'really', 'hidden', 'secret', 'simple', 'easy', 'step', 'steps', 'cracking'
+}
+
+
+def _extract_strict_topic_keywords(core_topic: str) -> List[str]:
+    """Extract strictly technical nouns, discarding conversational/generic verbs and stop words."""
+    words = [w.lower() for w in re.findall(r'\b[a-zA-Z0-9]+\b', core_topic)]
+    filtered = [w for w in words if len(w) >= 4 and w not in BROLL_STOP_WORDS]
+    return filtered if filtered else [w for w in words if len(w) >= 3 and w not in BROLL_STOP_WORDS]
+
 def _fetch_mixkit_broll(core_topic: str, needed_count: int, output_dir: str, config: Dict, seen_urls: Optional[set] = None, seen_sizes: Optional[set] = None) -> List[str]:
     """
     Tier 1: Mixkit Free Stock Video Scraper.
@@ -1164,9 +1196,10 @@ def _fetch_mixkit_broll(core_topic: str, needed_count: int, output_dir: str, con
         return []
 
     downloaded = []
-    topic_words = [w.lower() for w in re.findall(r'\b[a-zA-Z0-9]+\b', core_topic) if len(w) > 2]
+    topic_words = _extract_strict_topic_keywords(core_topic)
     if not topic_words:
-        topic_words = [core_topic.lower()]
+        logger.info(f'[Mixkit] No specific technical keywords in "{core_topic}". Skipping Mixkit B-roll.')
+        return []
 
     slug_topic = core_topic.replace(' ', '-')
     urls = [
@@ -1279,9 +1312,10 @@ def _fetch_tenor_broll(core_topic: str, needed_count: int, output_dir: str, conf
     blocked_tags = [t.lower() for t in tenor_cfg.get("blocked_tags", ["meme", "funny", "reaction", "cartoon", "anime", "laugh", "cute"])]
 
     downloaded = []
-    topic_words = [w.lower() for w in re.findall(r'\b[a-zA-Z0-9]+\b', core_topic) if len(w) > 2]
+    topic_words = _extract_strict_topic_keywords(core_topic)
     if not topic_words:
-        topic_words = [core_topic.lower()]
+        logger.info(f'[Mixkit] No specific technical keywords in "{core_topic}". Skipping Mixkit B-roll.')
+        return []
 
     query = f"{core_topic} {append_context}".strip()
     tenor_url = f"https://g.tenor.com/v1/search?q={quote(query)}&key={tenor_key}&limit=15&media_filter=minimal"
@@ -1399,9 +1433,10 @@ def _fetch_pexels_broll(core_topic: str, needed_count: int, output_dir: str, con
         return []
 
     downloaded = []
-    topic_words = [w.lower() for w in re.findall(r'\b[a-zA-Z0-9]+\b', core_topic) if len(w) > 2]
+    topic_words = _extract_strict_topic_keywords(core_topic)
     if not topic_words:
-        topic_words = [core_topic.lower()]
+        logger.info(f'[Mixkit] No specific technical keywords in "{core_topic}". Skipping Mixkit B-roll.')
+        return []
 
     headers = {"Authorization": api_key}
     url = f"https://api.pexels.com/videos/search?query={quote(core_topic)}&per_page=15"
@@ -1469,7 +1504,8 @@ def fetch_generic_broll(topic: str, target_duration: float, config: Dict, output
     Enforces strict topic relevance and never falls back to generic unrelated footage.
     """
     broll_list = []
-    if config.get("video", {}).get("visual_mode") == "images" or not config.get("broll", {}).get("enabled", True):
+    visual_mode = config.get("video", {}).get("visual_mode", "")
+    if visual_mode in ("images", "hyperframes", "hyperframes_full") or not config.get("broll", {}).get("enabled", True):
         logger.info("[INFO] [B-Roll] Visual mode set to 'Only Images'. Skipping B-roll video search.")
         return broll_list
 
@@ -1536,6 +1572,12 @@ def scrape_images_for_video(
 ) -> Dict[int, str]:
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
+
+    # If hyperframes_full is active, skip all image scraping completely
+    visual_mode = config.get("video", {}).get("visual_mode", "") if config else ""
+    if visual_mode == "hyperframes_full":
+        logger.info("[Image] 'hyperframes_full' mode active: 100% HyperFrames programmatic video. Skipping Bing/DDG scraping completely.")
+        return {sq.get("index", idx): "" for idx, sq in enumerate(search_queries)}
     
     session = _create_session()
     
@@ -1749,3 +1791,4 @@ def scrape_images_for_video(
             
     logger.info(f"✓ Saved {total_slots} images ({downloaded_slots} downloaded, {fallback_slots} local fallbacks).")
     return final_dict
+

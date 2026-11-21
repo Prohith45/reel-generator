@@ -35,15 +35,50 @@ class TopicPlanner:
         self.config = config
         self.history_db = history_db
         self.topic_config = config.get("topics", {})
-        self.niche = self.topic_config.get("niche", "technology")
+        
+        # Merge from config/automation.yaml if topics config is not present in root config
+        if not self.topic_config:
+            auto_paths = [
+                PROJECT_ROOT / "config" / "automation.local.yaml",
+                PROJECT_ROOT / "config" / "automation.yaml",
+            ]
+            for ap in auto_paths:
+                if ap.exists():
+                    try:
+                        import yaml
+                        with open(ap, "r", encoding="utf-8") as f:
+                            auto_cfg = yaml.safe_load(f) or {}
+                            if "topics" in auto_cfg:
+                                self.topic_config = auto_cfg.get("topics", {})
+                                if not config.get("generation"):
+                                    self.gen_defaults = auto_cfg.get("generation", {})
+                                break
+                    except Exception as e:
+                        logger.warning(f"Could not load {ap.name}: {e}")
+
+        self.niche = self.topic_config.get("niche", "electronics")
         self.fallback_pool = self.topic_config.get("fallback_pool", [])
+        if not self.fallback_pool:
+            self.fallback_pool = [
+                "What is a MOSFET and how does it work",
+                "How a PN Junction Diode blocks current",
+                "Understanding Capacitor types and uses",
+                "How a Transistor amplifies signals",
+                "How a Buck Converter steps down voltage",
+                "Understanding Inductors and back EMF",
+                "How an Op-Amp operates in comparator mode",
+                "How the 555 Timer IC works internally",
+                "How a Zener Diode regulates voltage",
+                "What is Pulse Width Modulation PWM"
+            ]
+
         self.similarity_threshold = self.topic_config.get("similarity_threshold", 0.75)
         self.lookback_count = self.topic_config.get("lookback_count", 20)
         self.generate_hook = self.topic_config.get("generate_hook", True)
         self.generate_hashtags = self.topic_config.get("generate_hashtags", True)
         
         # Generation defaults
-        self.gen_defaults = config.get("generation", {})
+        self.gen_defaults = config.get("generation", {}) or getattr(self, "gen_defaults", {})
     
     def select_topic(self) -> TopicConfig:
         """Select a suitable topic for the next reel."""
@@ -68,14 +103,11 @@ class TopicPlanner:
         return self._create_topic_config(topic)
     
     def _generate_topic_with_llm(self, recent_topics: List[str]) -> Optional[str]:
-        """Generate a new topic using the existing script engine."""
-        try:
-            from src.script_engine import generate_script
-            
-            # Build prompt for topic generation
-            recent_str = "\n".join([f"- {t}" for t in recent_topics[-10:]]) if recent_topics else "None"
-            
-            prompt = f"""Generate ONE specific, engaging technical topic for a 60-second educational short video.
+        """Generate a new topic using LLM directly without voiceover length constraints."""
+        import os
+        recent_str = "\n".join([f"- {t}" for t in recent_topics[-10:]]) if recent_topics else "None"
+        
+        prompt = f"""Generate ONE specific, engaging technical topic for a 60-second educational short video.
 
 Niche: {self.niche}
 
@@ -88,38 +120,57 @@ Requirements:
 - Can be explained in 60 seconds with visuals
 - High retention potential (surprising mechanism, counter-intuitive fact, etc.)
 
-Output ONLY the topic title. No extra text."""
-            
-            # Use the script engine with a simple prompt
-            # We'll use a minimal config to generate just a topic
-            temp_config = {
-                "script": self.config.get("script", {}),
-                "voice": self.config.get("voice", {})
-            }
-            
-            # Use a simpler approach: ask the LLM directly
-            topic = generate_script(
-                topic=prompt,
-                content_type="educational",
-                duration=10,  # Short - just need the topic
-                audience="engineers",
-                language="en",
-                config=temp_config,
-                max_retries=1
-            )
-            
-            if topic:
-                # Extract first line as topic
-                lines = topic.strip().split('\n')
-                topic = lines[0].strip()
-                # Clean up
-                topic = topic.replace("Topic:", "").replace("topic:", "").strip()
-                if len(topic) > 10 and len(topic) < 100:
-                    return topic
-                    
-        except Exception as e:
-            logger.warning(f"LLM topic generation failed: {e}")
-        
+Output ONLY the topic title. No extra text, no quotes, no markdown headers, no numbering."""
+
+        # 1. Try Gemini API directly
+        api_key = (
+            os.environ.get("GEMINI_API_KEY")
+            or os.environ.get("GOOGLE_API_KEY")
+            or self.config.get("script", {}).get("api", {}).get("api_key", "")
+        )
+        if api_key:
+            try:
+                from google import genai
+                client = genai.Client(api_key=api_key)
+                model_name = self.config.get("script", {}).get("api", {}).get("model_name", "gemini-3.5-flash-lite")
+                resp = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                )
+                if resp and resp.text:
+                    lines = [line.strip().strip('"*#') for line in resp.text.strip().split('\n') if line.strip()]
+                    if lines:
+                        topic = lines[0].replace("Topic:", "").replace("topic:", "").strip().strip('"*#')
+                        if 8 <= len(topic) <= 120:
+                            logger.info(f"[TopicPlanner] LLM generated topic: '{topic}'")
+                            return topic
+            except Exception as e:
+                logger.warning(f"[TopicPlanner] Gemini topic generation failed: {e}")
+
+        # 2. Try llama-cpp if local GGUF mode
+        model_path = self.config.get("script", {}).get("model_path")
+        if model_path and os.path.exists(model_path):
+            try:
+                from llama_cpp import Llama
+                llm = Llama(model_path=model_path, n_ctx=512, verbose=False)
+                res = llm.create_chat_completion(
+                    messages=[
+                        {"role": "system", "content": "You output only single video topic titles."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    max_tokens=60,
+                    temperature=0.7
+                )
+                if res and "choices" in res:
+                    txt = res["choices"][0]["message"].get("content", "").strip()
+                    lines = [line.strip().strip('"*#') for line in txt.split('\n') if line.strip()]
+                    if lines:
+                        topic = lines[0].replace("Topic:", "").replace("topic:", "").strip()
+                        if 8 <= len(topic) <= 120:
+                            return topic
+            except Exception as e:
+                logger.warning(f"[TopicPlanner] Local model topic generation failed: {e}")
+
         return None
     
     def _is_duplicate(self, topic: str, recent_topics: List[str]) -> bool:

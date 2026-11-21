@@ -1,0 +1,8 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Privilege Rings 3 (User) to 0 (Kernel) -->
+  <circle cx="50" cy="50" r="44" fill="#0F172A" stroke="#8B5CF6" stroke-width="3" />
+  <circle cx="50" cy="50" r="30" fill="#1E1B4B" stroke="#A78BFA" stroke-width="2" stroke-dasharray="4,3" />
+  <circle cx="50" cy="50" r="16" fill="#4C1D95" stroke="#C4B5FD" stroke-width="2" />
+  <text x="50" y="54" font-family="monospace" font-size="8" font-weight="900" fill="#EDE9FE" text-anchor="middle">RING 0</text>
+  <text x="50" y="28" font-family="monospace" font-size="6" font-weight="900" fill="#A78BFA" text-anchor="middle">SYSCALL</text>
+</svg>

@@ -1,0 +1,12 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Text to Tokens Processor -->
+  <rect x="8" y="20" width="84" height="60" rx="8" fill="#0F172A" stroke="#F59E0B" stroke-width="3" />
+  <!-- Raw word slicing into tokens -->
+  <rect x="16" y="32" width="28" height="18" rx="4" fill="#1E293B" stroke="#FBBF24" stroke-width="1.5" />
+  <text x="30" y="44" font-family="monospace" font-size="10" font-weight="900" fill="#FBBF24" text-anchor="middle">auto</text>
+  <rect x="48" y="32" width="36" height="18" rx="4" fill="#1E293B" stroke="#38BDF8" stroke-width="1.5" />
+  <text x="66" y="44" font-family="monospace" font-size="10" font-weight="900" fill="#38BDF8" text-anchor="middle">##matic</text>
+  <!-- Token IDs -->
+  <text x="30" y="66" font-family="monospace" font-size="9" font-weight="900" fill="#10B981" text-anchor="middle">[4821]</text>
+  <text x="66" y="66" font-family="monospace" font-size="9" font-weight="900" fill="#10B981" text-anchor="middle">[9104]</text>
+</svg>

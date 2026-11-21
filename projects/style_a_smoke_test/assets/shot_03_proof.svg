@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <!-- Background -->
+  <rect width="800" height="500" rx="20" fill="#0A0E17" stroke="#1E293B" stroke-width="2" />
+  
+  <text x="400" y="70" font-family="'JetBrains Mono', monospace" font-size="24" font-weight="700" fill="#00E5FF" text-anchor="middle">N-GRAM LANGUAGE PROBABILITY MATRIX</text>
+  <text x="400" y="110" font-family="monospace" font-size="18" fill="#64748B" text-anchor="middle">PREVIOUS INPUT: "TH" -> NEXT PROBABLE CHARACTER</text>
+
+  <!-- Probability Bars -->
+  <!-- Candidate 1: 'E' 74% -->
+  <g transform="translate(100, 150)">
+    <text x="0" y="32" font-family="'Space Grotesk', sans-serif" font-size="36" font-weight="700" fill="#FFFFFF">E</text>
+    <rect x="50" y="8" width="550" height="36" rx="8" fill="#181D27" />
+    <rect x="50" y="8" width="407" height="36" rx="8" fill="#00E5FF" />
+    <text x="620" y="34" font-family="monospace" font-size="24" font-weight="700" fill="#00E5FF">74.2%</text>
+  </g>
+
+  <!-- Candidate 2: 'A' 14% -->
+  <g transform="translate(100, 220)">
+    <text x="0" y="32" font-family="'Space Grotesk', sans-serif" font-size="36" font-weight="700" fill="#94A3B8">A</text>
+    <rect x="50" y="8" width="550" height="36" rx="8" fill="#181D27" />
+    <rect x="50" y="8" width="77" height="36" rx="8" fill="#3B82F6" />
+    <text x="620" y="34" font-family="monospace" font-size="24" font-weight="700" fill="#94A3B8">14.1%</text>
+  </g>
+
+  <!-- Candidate 3: 'I' 7% -->
+  <g transform="translate(100, 290)">
+    <text x="0" y="32" font-family="'Space Grotesk', sans-serif" font-size="36" font-weight="700" fill="#94A3B8">I</text>
+    <rect x="50" y="8" width="550" height="36" rx="8" fill="#181D27" />
+    <rect x="50" y="8" width="38" height="36" rx="8" fill="#334155" />
+    <text x="620" y="34" font-family="monospace" font-size="24" font-weight="700" fill="#64748B">6.9%</text>
+  </g>
+
+  <!-- Candidate 4: 'O' 4% -->
+  <g transform="translate(100, 360)">
+    <text x="0" y="32" font-family="'Space Grotesk', sans-serif" font-size="36" font-weight="700" fill="#94A3B8">O</text>
+    <rect x="50" y="8" width="550" height="36" rx="8" fill="#181D27" />
+    <rect x="50" y="8" width="22" height="36" rx="8" fill="#334155" />
+    <text x="620" y="34" font-family="monospace" font-size="24" font-weight="700" fill="#64748B">4.1%</text>
+  </g>
+
+  <text x="400" y="455" font-family="'JetBrains Mono', monospace" font-size="20" font-weight="700" fill="#00E5FF" text-anchor="middle">HIT-ZONE AREA PROPORTIONAL TO PROBABILITY</text>
+</svg>
