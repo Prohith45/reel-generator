@@ -3,22 +3,21 @@
 This file tracks the setup status and architectural decisions made for this project to ensure continuity across sessions.
 
 ## 🚀 Setup Status
-- **Environment:** Python 3.12 virtual environment created at `./venv`.
-- **Primary LLM Engine:** **GGUF Direct Load** (`llama-cpp-python` with `Phi-3.5-mini-instruct.Q4_K_M.gguf` as primary; Ollama as fallback).
-- **NLLB Engine:** Local `facebook/nllb-200-distilled-600M` model used for multi-language translation, accelerated with `torch.bfloat16` on CUDA.
-- **Verification:** Full multi-language pipeline, advanced chroma keying, and GGUF duration constraints verified on 2026-06-16.
+- **OS & Environment:** Ubuntu 26.04 Linux (`zsh`), Python 3.12 virtual environment at `./venv` (PyTorch `2.11.0+cu128` on NVIDIA RTX 5050 Laptop GPU) + isolated `tools/earshot/.venv` + isolated `tools/indic_tts/.venv`.
+- **Primary LLM Engine:** **Google Gemini API** (`gemini-3.5-flash-lite` via `GEMINI_API_KEY`, `llm_mode: "api"`); optional local GGUF via `--llm local`.
+- **Search & Browser:** Local SearXNG Docker (`http://127.0.0.1:8888/search?format=json`) + Gemini Search Grounding fallback (`src/search_engine.py`); `agent-browser` (`--args --no-sandbox`) + Playwright Chromium (`src/browser_engine.py`, `src/hyperframes_engine.py`).
+- **Verification:** Pipeline 1 (Kokoro EN + Telugu Gnani Vachana `timbre-v3.0` voice-only + SearXNG + NVENC), Pipeline 2 Style A (`style_a_smoke_test`), Pipeline 2 Style B (Blender `5.0.1`), YouTube `youtube.upload` scope, Instagram session, and dry-run uploads verified on 2026-11-26 via `./reel`.
 
 ## 📂 Modular Structure
-- **`main.py`**: Refactored orchestrator with unified logic for Single Video and Series.
-  - Interactive language configuration with Manual Override support.
-  - Exception-guarded NLLB loading with automatic fallback to manual input.
-  - Comprehensive Supertonic TTS integration (Voice/Vibe/Language).
-- **`src/`**: All processing sub-modules.
-  - `translation.py`: New robust multi-language routing for 32+ languages.
-  - `tts.py`: Audio generation supporting Sherpa-ONNX, Meta MMS, Sarvam AI, and Supertonic.
-  - `video_engine.py`: Professional FFmpeg chroma key pipeline (Hex: `0x04F504`, Similarity: `0.32`, Blend: `0.08`, Despill: `enabled`, Scale: `450px`).
-- **`assets/`**: Raw input files.
-  - `green_screen/`: Professionally keyed Oggy assets.
+- **`reel` & `src/cli.py`**: Unified Ubuntu Zsh CLI (`doctor`, `p1`, `p2`, `build`, `upload`, `verify-auth`).
+- **`main.py` & `orchestrate.py`**: Pipeline 1 / Series / Pipeline 2 orchestrators with non-interactive flags and `--script-file`.
+- **`src/`**: Core processing modules:
+  - `search_engine.py`: Local SearXNG JSON + Gemini Search Grounding fallback.
+  - `browser_engine.py`: `agent-browser` + Playwright Chromium visual proof & DOM inspection.
+  - `translation.py`: NLLB-200 routing (`32+` languages) + `PROTECTED_TERMS` code-mix shield.
+  - `tts.py`: Kokoro 82M (CUDA, active for EN/universal), Gnani Vachana Cloud API (`--tts api`, default for Telugu `--lang te`), and isolated `tools/indic_tts/.venv` (`--tts local`). Telugu renders voice-only with subtitles disabled.
+  - `video_engine.py`: MoviePy v2 compositor, runtime `h264_nvenc` probe (`/usr/bin/ffmpeg`), RGB Euclidean colorkey, and intro concat.
+  - `style_a_studio.py` / `hyperframes_engine.py` / `blender_3d_engine.py`: Pipeline 2 Style A (HyperFrames 2.5D) & Style B (Blender 5.0.1 3D CAD).
 
 ## 🛠 Features & Bug Fixes Added
 ### 1. Professional Chroma Keying
@@ -224,17 +223,19 @@ This file tracks the setup status and architectural decisions made for this proj
   - Dollies and pans along the glossy glass floor following the traveling data packets, before smoothly pulling back to an elevated 3/4 hero overview.
 - **Verified End-to-End Render**: Generated 1080x1920 @ 30fps video for *"How Transformer Self-Attention Works in LLMs"* in 265s with pristine audio-subtitle synchronization.
 
+### 31. Ubuntu 26.04 Linux Port & Unified `./reel` CLI (2026-11-26)
+- **Unified Zsh CLI (`reel` & `src/cli.py`)**: Added `./reel` entrypoint wrapping `./venv/bin/python -m src.cli` (`doctor`, `p1`, `p2`, `build`, `upload`, `verify-auth`), fixed Kokoro non-English CLI language mapping, and added `--script-file` support in `main.py`.
+- **Search & Browser Migration**: Replaced DuckDuckGo/Selenium with local SearXNG Docker (`docker/searxng/`, `127.0.0.1:8888`) + Gemini Search Grounding (`src/search_engine.py`) and `agent-browser` (`--args --no-sandbox`) + Playwright Vulkan/EGL (`src/browser_engine.py`, `src/hyperframes_engine.py`).
+- **POSIX, Fonts & NVENC Fix**: Switched HyperFrames CLI subprocesses to `shell=False`, fixed `earshot` `.venv/bin/python` lookup, added `LiberationSans-Bold.ttf` / `DejaVuSans-Bold.ttf` / `NotoSansTelugu-Bold.ttf` font resolution, pointed Blender to `/usr/bin/blender` (`5.0.1`), and updated `is_nvenc_available()` in `src/video_engine.py` to probe `h264_nvenc` at runtime and redirect MoviePy to `/usr/bin/ffmpeg`.
+
 ## 📖 Operational Guidance
 
-- **Translation:** To use a different language, choose a translation-supported voice engine (such as Kokoro or Supertonic) and select the corresponding language code. If a non-English language is chosen, the engine will automatically route script sentences to the local NLLB-200 engine for translation.
-- **Kokoro Language Defaults**: For non-English Kokoro languages, the voice is automatically set to a native voice ID (e.g. `jf_alpha` for Japanese, `zf_xiaobei` for Chinese) to guarantee correct phonetic pronunciation.
-- **Manual Override:** When prompted, you can paste high-quality native scripts to bypass AI translation entirely.
-- **Oggy Selection:** Use the interactive menu at the start of `main.py` to pick between Widescreen or Vertical Oggy assets. The default is now `oggy green screen video1.mp4`.
-- **Google Gemini API Mode:** Run `python main.py --llm api` to use the cloud LLM. Requires a valid Google AI Studio API key in `config.yaml → script.api.api_key`. Default mode is `local` (GGUF).
-- **Automated Execution & Publishing:**
-  - One-line command: `python orchestrate.py --topic "what is capacitor" --upload youtube`
-  - Batch runner: `run_pipeline.bat "what is capacitor"`
-  - Dry-run test: `python orchestrate.py --topic "what is capacitor" --dry-run`
+- **Health Check & Auth:** Run `./reel doctor` and `./reel verify-auth`.
+- **Pipeline 1 (Oggy & Diagrams):** `./reel p1 --topic "How a diode works" --lang en --tts kokoro --duration 30 --visuals hybrid --upload none`.
+- **Pipeline 2 (Style A / Style B):** `./reel build style_a_smoke_test --force`, `./reel p2 --style a --topic "..."`, or `./reel p2 --style b --topic "..."`.
+- **Kokoro Language Defaults:** Non-English Kokoro `--lang` flags (`es`, `fr`, `hi`, `it`, `ja`, `zh`, `pt`) automatically select native voices (`ef_dora`, `ff_siwis`, `hf_alpha`, etc.).
+- **Manual Override & Script File:** Interactive non-English mode supports manual paste; CLI supports `--script-file <path>`.
+- **Dry-Run & Publishing:** `./reel upload <mp4> --platform both --dry-run` or `./venv/bin/python orchestrate.py --topic "..." --dry-run`.
 
 
 

@@ -214,7 +214,7 @@ voice:
     sample_rate: 24000
     
   telugu:
-    engine: "indic"
+    engine: "api"                  # "api" (Gnani AI) default, or "local" (isolated Indic TTS)
     speed: 1.0
     sample_rate: 24000
 
@@ -232,9 +232,10 @@ voice:
     engine: "indic"
 
   gnani:
-    api_url: "https://tts.gnani.ai/v1/synthesize"
+    api_url: "https://api.vachana.ai/api/v1/tts/inference"
+    model: "timbre-v3.0"
     lang_code: "te-IN"
-    speaker: "male"
+    speaker: "Prakash"
     sample_rate: 24000
     audio_format: "wav"
 
@@ -252,9 +253,9 @@ scraping:
   
   # Fallback chain: if primary source fails, try alternatives
   fallback_sources:
+    - "searxng"
     - "bing"
     - "google"
-    - "duckduckgo"
   
   # Image validation
   min_image_width: 400           # Minimum pixel width
@@ -355,7 +356,7 @@ overlays:
 
 # ── BLENDER 3D HEADLESS PIPELINE ──────────────────────────────────────────
 blender:
-  executable_path: "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe"
+  executable_path: "/usr/bin/blender"
   render_engine: "BLENDER_EEVEE"      # "BLENDER_EEVEE" in Blender 5.3+
   samples: 16               # EEVEE sample count for fast GPU/CPU rendering
   fps: 30                   # 30 fps for short-form reels

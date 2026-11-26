@@ -1041,8 +1041,8 @@ def build():
         hf_bin = shutil.which("hyperframes") or "hyperframes"
         render_env = os.environ.copy()
         render_env["HF_WORKERS"] = "2"
-        render_env["PUPPETEER_ARGS"] = "--use-gl=angle --use-angle=d3d11 --enable-webgl --disable-dev-shm-usage"
-        render_env["CHROMIUM_FLAGS"] = "--use-gl=angle --use-angle=d3d11 --enable-webgl --disable-dev-shm-usage"
+        render_env["PUPPETEER_ARGS"] = "--use-gl=angle --use-angle=vulkan --enable-webgl --disable-dev-shm-usage --no-sandbox"
+        render_env["CHROMIUM_FLAGS"] = "--use-gl=angle --use-angle=vulkan --enable-webgl --disable-dev-shm-usage --no-sandbox"
 
         cmd_render = [
             hf_bin, "render", ".",
@@ -1052,13 +1052,13 @@ def build():
             "--browser-gpu", "--gpu",
         ]
         logger.info(f"Running: {{' '.join(cmd_render)}}")
-        res = subprocess.run(cmd_render, cwd=str(PROJECT_DIR), capture_output=True, text=True, shell=True, env=render_env)
+        res = subprocess.run(cmd_render, cwd=str(PROJECT_DIR), capture_output=True, text=True, shell=False, env=render_env)
         
         if not raw_video_mp4.exists() or raw_video_mp4.stat().st_size == 0:
             logger.warning(f"HyperFrames CLI note: {{res.stderr[-500:] if res.stderr else res.stdout[-500:]}}")
-            logger.info("Engaging headless Chromium renderer fallback...")
-            from src.hyperframes_engine import _render_via_selenium_fallback
-            fallback_ok = _render_via_selenium_fallback(index_html_path, str(raw_video_mp4), total_duration, fps)
+            logger.info("Engaging Playwright headless Chromium renderer fallback...")
+            from src.hyperframes_engine import _render_via_playwright_fallback
+            fallback_ok = _render_via_playwright_fallback(index_html_path, str(raw_video_mp4), total_duration, fps)
             if not fallback_ok or not raw_video_mp4.exists() or raw_video_mp4.stat().st_size == 0:
                 raise RuntimeError(f"Both HyperFrames and fallback renderer failed to create {{raw_video_mp4}}")
     else:

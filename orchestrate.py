@@ -58,7 +58,7 @@ def run_pipeline(
     upload: str = "both",
     duration: int = 60,
     llm_mode: str = "api",
-    tts_engine: str = "kokoro",
+    tts_engine: Optional[str] = None,
     language: str = "en",
     speaker: Optional[str] = None,
     overlay: str = "4",
@@ -68,6 +68,13 @@ def run_pipeline(
     dry_run: bool = False,
 ) -> bool:
     """Execute the full 3-step pipeline."""
+    from src.tts import resolve_tts_engine
+
+    try:
+        tts_engine = resolve_tts_engine(language, tts_engine)
+    except ValueError as ve:
+        print(f"\n[ERROR] {ve}", file=sys.stderr)
+        return False
     
     print("\n" + "=" * 65)
     print("🎬  REEL GENERATOR UNIFIED PIPELINE")
@@ -117,7 +124,7 @@ def run_pipeline(
         subtitle_style="fade_up",
         tts=tts_engine,
         speaker=speaker,
-        voice_id=speaker or ("am_adam" if tts_engine == "kokoro" else "Prakash" if tts_engine == "indic" else None),
+        voice_id=speaker or ("am_adam" if tts_engine == "kokoro" else "Prakash" if tts_engine == "local" else None),
         language=language,
         lang=language,
         overlay=overlay,
@@ -299,9 +306,9 @@ def main():
     )
     parser.add_argument(
         "--tts",
-        choices=["kokoro", "supertonic", "indic", "gnani"],
-        default="kokoro",
-        help="Voice synthesis engine: kokoro, supertonic, indic, or gnani (default: kokoro)",
+        choices=["api", "local", "kokoro"],
+        default=None,
+        help="Voice synthesis engine: kokoro (non-Telugu default), api (Gnani default for te), or local (Indic TTS for te)",
     )
     parser.add_argument(
         "--speaker",

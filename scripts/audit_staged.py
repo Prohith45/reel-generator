@@ -13,7 +13,7 @@ import re
 import subprocess
 from pathlib import Path
 
-REPO_ROOT = Path(r"C:\Users\papan\Downloads\reel")
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 print("=" * 65)
 print("PRE-COMMIT SECURITY & SIZE AUDIT")
@@ -74,6 +74,10 @@ diff_text = diff_res.stdout
 # Regex patterns for common API keys
 secret_patterns = [
     (r"AIza[0-9A-Za-z-_]{35}", "Google Gemini/Cloud API Key (AIza...)"),
+    (r"GOCSPX-[0-9A-Za-z-_]{20,}", "Google OAuth Client Secret (GOCSPX-...)"),
+    (r"1//[0-9A-Za-z-_]{30,}", "Google OAuth Refresh Token (1//...)"),
+    (r"hf_[0-9A-Za-z]{20,}", "HuggingFace Access Token (hf_...)"),
+    (r"vach_[0-9A-Za-z_]{30,}", "Gnani Vachana API Key (vach_...)"),
     (r"ghp_[0-9A-Za-z]{36}", "GitHub Personal Access Token"),
     (r"gho_[0-9A-Za-z]{36}", "GitHub OAuth Token"),
     (r"sk-[0-9A-Za-z]{32,}", "OpenAI API Key (sk-...)"),

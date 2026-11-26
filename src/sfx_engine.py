@@ -17,7 +17,10 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-EARSHOT_VENV_PYTHON = PROJECT_ROOT / "tools" / "earshot" / ".venv" / "Scripts" / "python.exe"
+if os.name == "nt":
+    EARSHOT_VENV_PYTHON = PROJECT_ROOT / "tools" / "earshot" / ".venv" / "Scripts" / "python.exe"
+else:
+    EARSHOT_VENV_PYTHON = PROJECT_ROOT / "tools" / "earshot" / ".venv" / "bin" / "python"
 DEFAULT_CACHE_DIR = PROJECT_ROOT / "assets" / "sfx_cache"
 
 # Calibrated procedural sounds from earshot's 252-sound bank

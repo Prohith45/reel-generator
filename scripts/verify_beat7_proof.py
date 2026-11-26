@@ -11,7 +11,7 @@ import numpy as np
 import soundfile as sf
 from pathlib import Path
 
-REPO_ROOT = Path(r"C:\Users\papan\Downloads\reel")
+REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from moviepy import VideoFileClip

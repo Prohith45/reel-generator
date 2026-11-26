@@ -20,7 +20,7 @@ import soundfile as sf
 from pathlib import Path
 from moviepy import VideoFileClip
 
-PROJECT_DIR = Path(r"C:\Users\papan\Downloads\reel\projects\qr_code_magic")
+PROJECT_DIR = Path(__file__).resolve().parent
 VIDEO_PATH = PROJECT_DIR / "renders" / "qr_code_magic_final.mp4"
 VOICE_PATH = PROJECT_DIR / "voice.wav"
 AUDIO_PATH = PROJECT_DIR / "renders" / "mixed_audio.wav"

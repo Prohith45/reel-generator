@@ -19,33 +19,51 @@ def _get_font(
     text: str = "",
     language: str = "en"
 ) -> ImageFont.FreeTypeFont:
-    """Load standard bold English font (Arial Bold / arialbd.ttf)."""
+    """Load bold Linux/POSIX font, preferring NotoSansTelugu when Telugu glyphs or lang='te' are present."""
     font_names = []
+
+    has_telugu = (language == "te") or any("\u0c00" <= ch <= "\u0c7f" for ch in (text or ""))
+    if has_telugu:
+        telugu_fonts = [
+            "/usr/share/fonts/truetype/noto/NotoSansTelugu-Bold.ttf" if bold else "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSerifTelugu-Bold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSerifTelugu-Regular.ttf",
+        ]
+        for tf in telugu_fonts:
+            try:
+                return ImageFont.truetype(tf, size)
+            except (OSError, IOError):
+                continue
     
     if bold:
         font_names.extend([
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
             f"{font_family} Bold", f"{font_family}bd",
-            "arialbd.ttf", "Arial Bold.ttf",
-            r"C:\Windows\Fonts\arialbd.ttf",
-            "calibrib.ttf", "seguisb.ttf",
+            "LiberationSans-Bold.ttf", "DejaVuSans-Bold.ttf",
         ])
-    
+
     font_names.extend([
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         f"{font_family}", f"{font_family}.ttf",
-        "arial.ttf", "Arial.ttf",
-        r"C:\Windows\Fonts\arial.ttf",
-        "calibri.ttf", "segoeui.ttf",
-        "DejaVuSans-Bold.ttf", "DejaVuSans.ttf",
+        "LiberationSans-Regular.ttf", "DejaVuSans.ttf",
     ])
-    
+
     for name in font_names:
         try:
             return ImageFont.truetype(name, size)
         except (OSError, IOError):
             continue
-    
+
     # Safe system font fallback
-    for fb in [r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\NirmalaB.ttf"]:
+    for fb in [
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ]:
         try:
             return ImageFont.truetype(fb, size)
         except Exception:
@@ -281,6 +299,8 @@ def render_kinetic_3layer_frame(
     height = video_cfg.get("height", 1920)
     
     overlay = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    if sub_cfg.get("enabled", True) is False or str(sub_cfg.get("language", "")).lower() == "te":
+        return overlay if return_rgba else frame
     draw = ImageDraw.Draw(overlay)
     
     # ── LAYER 1: Top Chapter Header (y = 10%–13%) ──
@@ -449,6 +469,15 @@ def render_subtitle_frame(
     Render subtitles onto a video frame with karaoke highlighting or kinetic 3-layer mode.
     """
     sub_cfg = config.get("subtitles", {})
+    video_cfg = config.get("video", {})
+    width = video_cfg.get("width", 1080)
+    height = video_cfg.get("height", 1920)
+
+    if sub_cfg.get("enabled", True) is False or str(sub_cfg.get("language", "")).lower() == "te":
+        if return_rgba:
+            return Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        return frame
+
     mode = sub_cfg.get("mode", "karaoke")
     
     # If kinetic 3-layer mode or data is active, dispatch to 3-layer renderer
@@ -460,10 +489,6 @@ def render_subtitle_frame(
             config=config,
             return_rgba=return_rgba,
         )
-        
-    video_cfg = config.get("video", {})
-    width = video_cfg.get("width", 1080)
-    height = video_cfg.get("height", 1920)
     
     # Position — default 0.12 places subtitles near the top, above content images.
     pos_y_ratio = sub_cfg.get("position_y", 0.12)

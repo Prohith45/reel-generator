@@ -36,51 +36,38 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 def find_blender_executable(config: Optional[Dict[str, Any]] = None) -> Optional[str]:
     """
-    Search for Blender executable across config, system PATH, and standard Windows install paths.
+    Search for Blender executable across system PATH, config, and standard Linux install paths.
     Returns the absolute path if found, or None.
     """
-    # 1. Check config path
+    # 1. Check PATH first
+    which_path = shutil.which("blender")
+    if which_path and os.path.exists(which_path):
+        return str(Path(which_path).resolve())
+
+    # 2. Check config path
     if config:
         cfg_path = config.get("blender", {}).get("executable_path")
         if cfg_path and os.path.exists(cfg_path) and os.path.isfile(cfg_path):
             return str(Path(cfg_path).resolve())
 
-    # 2. Check PATH
-    for name in ["blender", "blender.exe"]:
-        which_path = shutil.which(name)
-        if which_path and os.path.exists(which_path):
-            return str(Path(which_path).resolve())
-
-    # 3. Check standard Windows installation directories
-    candidate_patterns = [
-        r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender 5.*\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender *\blender.exe",
-        r"C:\Program Files\Blender Foundation\Blender*\blender.exe",
-        r"C:\Program Files (x86)\Blender Foundation\Blender *\blender.exe",
-        os.path.expandvars(r"%LOCALAPPDATA%\Programs\Blender Foundation\Blender *\blender.exe"),
-        os.path.expandvars(r"%LOCALAPPDATA%\Programs\Blender Foundation\Blender*\blender.exe"),
-    ]
-
-    for pattern in candidate_patterns:
-        matches = sorted(glob.glob(pattern), reverse=True)  # Prefer newest version
-        for m in matches:
-            if os.path.isfile(m):
-                logger.info(f"[Blender3D] Detected Blender executable at: {m}")
-                return str(Path(m).resolve())
+    # 3. Check standard POSIX installation locations
+    for candidate in ["/usr/bin/blender", "/usr/local/bin/blender", "/snap/bin/blender"]:
+        if os.path.isfile(candidate):
+            logger.info(f"[Blender3D] Detected Blender executable at: {candidate}")
+            return str(Path(candidate).resolve())
 
     return None
 
 
 def get_blender_install_instructions() -> str:
-    """Return friendly, copy-pasteable instructions for installing Blender on Windows."""
+    """Return friendly, copy-pasteable instructions for installing Blender on Ubuntu Linux."""
     return (
         "╔═══════════════════════════════════════════════════════════════════╗\n"
         "║  BLENDER CLI NOT FOUND                                            ║\n"
         "║  To enable headless 3D CAD engineering animations, install        ║\n"
-        "║  Blender via Windows Package Manager:                             ║\n"
+        "║  Blender on Ubuntu Linux:                                         ║\n"
         "║                                                                   ║\n"
-        "║      winget install --id BlenderFoundation.Blender -e             ║\n"
+        "║      sudo apt install -y blender                                  ║\n"
         "║                                                                   ║\n"
         "║  Or download directly from: https://www.blender.org/download/     ║\n"
         "╚═══════════════════════════════════════════════════════════════════╝"

@@ -11,7 +11,7 @@ The automation system treats the existing Reel Generator as a production pipelin
 
 1. **Topic Selection** → Uses topic planner with deduplication
 2. **Script Generation** → Calls existing `src/script_engine.py` 
-3. **Voice Synthesis** → Uses existing TTS engines (Kokoro, Supertonic, Indic)
+3. **Voice Synthesis** → Uses existing TTS engines (Kokoro CUDA, Gnani API, isolated Indic TTS)
 4. **Image Scraping** → Uses existing image scraping pipeline
 5. **Video Composition** → Calls existing `src/video_engine.py`
 6. **Validation** → Automated quality checks
@@ -19,16 +19,16 @@ The automation system treats the existing Reel Generator as a production pipelin
 
 ## How to Start Generation
 
-### Manual Test Run
-```bash
+### Manual Test Run (Ubuntu Zsh)
+```zsh
 # Test the pipeline in dry-run mode (no actual publishing)
-python automation/run_pipeline.py --dry-run
+./venv/bin/python automation/run_pipeline.py --dry-run
 
-# Run with specific topic (bypasses topic planner)
-python automation/run_pipeline.py --topic "What is Quantum Computing"
+# Run with specific topic without uploading
+./venv/bin/python automation/run_pipeline.py --topic "What is Quantum Computing" --llm api --upload none
 
 # Retry failed publishing tasks
-python automation/run_pipeline.py --retry-failed
+./venv/bin/python automation/run_pipeline.py --retry-failed
 ```
 
 ### Scheduled Execution
@@ -108,15 +108,12 @@ export INSTAGRAM_APP_SECRET="your_app_secret"
 - **Both fail**: Retries both platforms on next run
 
 ### Recovery Commands
-```bash
+```zsh
 # Retry all failed publishing tasks
-python automation/run_pipeline.py --retry-failed
+./venv/bin/python automation/run_pipeline.py --retry-failed
 
-# Check pipeline status
-python automation/run_pipeline.py --check-schedule
-
-# Run specific schedule
-python automation/run_pipeline.py --schedule tuesday
+# Verify YouTube & Instagram credentials cleanly (read-only)
+./reel verify-auth
 ```
 
 ## Rules for Avoiding Duplicate Publishing
@@ -182,7 +179,7 @@ Add topics to the fallback pool or modify generation defaults:
 generation:
   content_type: "technology"     # Focus on tech content
   duration_seconds: 90           # Longer videos
-  tts_engine: "supertonic"       # Different voice
+  tts_engine: "kokoro"           # Kokoro (EN/universal), api/local (Telugu)
 ```
 
 ### Test Mode

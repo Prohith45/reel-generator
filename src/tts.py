@@ -1,24 +1,25 @@
 """
-Voice Engine - Wraps the voice/ module for importable use.
-Generates WAV audio from text using various engines:
-- English/International: Kokoro TTS or Supertonic (ONNX)
-- Indian/Local: Indic TTS (Indic-Parler-TTS)
+Voice Engine - Wraps voice synthesis backends:
+- English/International: Kokoro TTS (CUDA, in ./venv)
+- Telugu / Indian Regional:
+  - api: Gnani.ai Cloud TTS API
+  - local: Isolated Indic-Parler-TTS worker (tools/indic_tts/.venv)
 """
 
 import os
 import sys
 import logging
+import subprocess
 import time
 import numpy as np
 from pathlib import Path
 from typing import Optional, Dict, Any, Tuple
 
-_supertonic_engine = None
-_indic_tts_model = None
-_indic_tts_tokenizer = None
-_indic_tts_description_tokenizer = None
 _kokoro_pipeline = None
 _kokoro_model = None
+
+INDIC_REGIONAL_LANGS = {"te", "ta", "kn", "ml", "bn", "mr", "gu", "pa", "or", "as"}
+TELUGU_ALLOWED_MSG = "Allowed for Telugu: --tts api (Gnani) or --tts local (Indic TTS)"
 
 VIBE_PROFILES = {
     "1": {
@@ -46,12 +47,40 @@ logger = logging.getLogger(__name__)
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
 VOICE_DIR = PROJECT_ROOT / "src" / "voice"
 MODELS_DIR = VOICE_DIR / "models"
+INDIC_TTS_PYTHON = PROJECT_ROOT / "tools" / "indic_tts" / ".venv" / "bin" / "python"
+INDIC_TTS_SCRIPT = PROJECT_ROOT / "tools" / "indic_tts" / "synth.py"
+
+
+def resolve_tts_engine(language: str, tts: Optional[str] = None) -> str:
+    """
+    Validate and normalize the TTS backend for a target language.
+    - Telugu / Indian regional languages default to 'api' (Gnani) and allow ONLY 'api' or 'local' (Indic TTS).
+    - Non-regional languages default to 'kokoro' and use ONLY 'kokoro'.
+    """
+    lang = (language or "en").strip().lower()
+    raw = (tts or "").strip().lower()
+
+    if lang in INDIC_REGIONAL_LANGS:
+        if not raw:
+            return "api"
+        if raw in ("api", "gnani"):
+            return "api"
+        if raw in ("local", "indic"):
+            return "local"
+        raise ValueError(TELUGU_ALLOWED_MSG)
+
+    if not raw:
+        return "kokoro"
+    if raw == "kokoro":
+        return "kokoro"
+    raise ValueError(
+        f"TTS engine '{tts}' is not supported for language '{language}'. Use --tts kokoro."
+    )
 
 
 def _ensure_model_dirs():
     """Ensure model directories exist."""
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
-
 
 
 def synthesize_indic_tts(
@@ -62,116 +91,50 @@ def synthesize_indic_tts(
     vibe_profile: str = "1",
 ) -> Optional[str]:
     """
-    Synthesize text using GPU-accelerated Indic-Parler-TTS dual-tokenizer model.
+    Synthesize text using the isolated Indic-Parler-TTS worker (tools/indic_tts/.venv).
+    Keeps parler-tts and its transformers version isolated from ./venv PyTorch cu128.
     """
-    global _indic_tts_model, _indic_tts_tokenizer, _indic_tts_description_tokenizer
-    import torch
-    import soundfile as sf
-    import re
-    from transformers import AutoTokenizer
-    from parler_tts import ParlerTTSForConditionalGeneration
+    if not text or not text.strip():
+        logger.error("[Voice] Indic TTS: Empty text provided")
+        return None
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    if device == "cpu":
-        print("\n" + "="*80 + "\n[CRITICAL WARNING] CUDA NOT DETECTED! PyTorch is missing GPU support. Indic TTS will run slowly on the CPU.\n" + "="*80 + "\n", flush=True)
-        logger.warning("[CRITICAL WARNING] CUDA NOT DETECTED! PyTorch is missing GPU support. Indic TTS will run slowly on the CPU.")
-    torch_dtype = torch.float16 if device == "cuda" else torch.float32
-    model_id = "ai4bharat/indic-parler-tts"
+    if not INDIC_TTS_PYTHON.exists() or not INDIC_TTS_SCRIPT.exists():
+        logger.error(
+            f"[Voice] Isolated Indic TTS worker missing ({INDIC_TTS_PYTHON} / {INDIC_TTS_SCRIPT})."
+        )
+        return None
 
+    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        str(INDIC_TTS_PYTHON),
+        str(INDIC_TTS_SCRIPT),
+        "--text",
+        text,
+        "--lang",
+        str(language),
+        "--speaker",
+        str(speaker),
+        "--vibe",
+        str(vibe_profile),
+        "--output",
+        str(output_path),
+    ]
+    logger.info(f"[Voice] Invoking isolated Indic TTS worker: {INDIC_TTS_SCRIPT.name} (lang={language}, speaker={speaker})")
     try:
-        if _indic_tts_model is None:
-            logger.info(f"[Voice] Loading Indic Parler model {model_id} on {device} ({torch_dtype})...")
-            _indic_tts_model = ParlerTTSForConditionalGeneration.from_pretrained(model_id).to(device, dtype=torch_dtype)
-            _indic_tts_tokenizer = AutoTokenizer.from_pretrained(model_id)
-            _indic_tts_description_tokenizer = AutoTokenizer.from_pretrained(_indic_tts_model.config.text_encoder._name_or_path)
-
-        model = _indic_tts_model.to(device)
-        tokenizer = _indic_tts_tokenizer
-        description_tokenizer = _indic_tts_description_tokenizer
-
-        # 1. Resolve description template based on speaker character or vibe
-        if speaker in SPEAKER_PROFILES:
-            description_text = SPEAKER_PROFILES[speaker].format(speaker=speaker)
-            vibe_name = f"Character-{speaker}"
-        else:
-            vibe_data = VIBE_PROFILES.get(str(vibe_profile), VIBE_PROFILES["1"])
-            description_text = vibe_data['template'].format(speaker=speaker)
-            vibe_name = vibe_data['name']
-
-        logger.info(f"[Voice] Indic TTS Config -> Lang: {language}, Speaker: {speaker}, Profile: {vibe_name}, Device: {device}")
-
-        # 2. Chunk text to not exceed 300 characters
-        def split_text(t, max_chars=300):
-            if len(t) <= max_chars:
-                return [t]
-            sentences = re.split(r'(?<=[।\.!?])\s+', t)
-            chunks = []
-            current_chunk = ""
-            for s in sentences:
-                if len(current_chunk) + len(s) < max_chars:
-                    current_chunk += (" " if current_chunk else "") + s
-                else:
-                    if current_chunk:
-                        chunks.append(current_chunk)
-                    current_chunk = s
-            if current_chunk:
-                chunks.append(current_chunk)
-            return chunks
-
-        chunks = split_text(text)
-        logger.info(f"[Voice] Splitting text into {len(chunks)} chunk(s)...")
-
-        all_audio = []
-        for i, chunk in enumerate(chunks):
-            if not chunk.strip():
-                continue
-            logger.info(f"[Voice] Synthesizing chunk {i+1}/{len(chunks)}...")
-
-            # FORCE GPU ACCELERATION:
-            text_chunk = chunk
-            description = description_text
-            prompt_tokenizer = description_tokenizer
-            
-            input_ids = tokenizer(text_chunk, return_tensors="pt").input_ids.to(device)
-            attention_mask = tokenizer(text_chunk, return_tensors="pt").attention_mask.to(device)
-            prompt_input_ids = prompt_tokenizer(description, return_tensors="pt").input_ids.to(device)
-            prompt_attention_mask = prompt_tokenizer(description, return_tensors="pt").attention_mask.to(device)
-
-            with torch.no_grad():
-                # Explicit dual-tokenizer tensors passed to generate()
-                generation = model.generate(
-                    input_ids=prompt_input_ids,
-                    attention_mask=prompt_attention_mask,
-                    prompt_input_ids=input_ids,
-                    prompt_attention_mask=attention_mask
-                )
-
-            # Cast generation output to CPU and convert to float32 numpy
-            audio_arr = generation[0].cpu().to(torch.float32).numpy()
-            audio_chunk = audio_arr
-            all_audio.append(audio_chunk)
-
-        if not all_audio:
-            logger.warning("[Voice] Indic TTS generated no audio waveform.")
+        res = subprocess.run(cmd, cwd=str(PROJECT_ROOT), shell=False, capture_output=True, text=True, timeout=900)
+        if res.stdout:
+            for line in res.stdout.strip().splitlines():
+                logger.info(line)
+        if res.returncode != 0:
+            err_msg = (res.stderr or "").strip()
+            logger.error(f"[Voice] Indic TTS worker exited {res.returncode}: {err_msg}")
             return None
-
-        # Concatenate audio chunks
-        full_audio = np.concatenate(all_audio).astype(np.float32)
-
-        # Normalize audio array
-        peak = np.abs(full_audio).max()
-        if peak > 0:
-            full_audio = full_audio * (0.95 / peak)
-
-        # Save to output path
-        sf.write(output_path, full_audio, model.config.sampling_rate)
-        logger.info(f"[Voice] Indic TTS synthesis successful: {output_path}")
-        return output_path
-
+        if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
+            return output_path
+        logger.error(f"[Voice] Indic TTS worker finished but WAV missing/empty: {output_path}")
+        return None
     except Exception as e:
-        logger.error(f"[Voice] Indic TTS generation failed: {e}")
-        import traceback
-        logger.error(traceback.format_exc())
+        logger.error(f"[Voice] Indic TTS subprocess failed: {e}")
         return None
 
 
@@ -198,22 +161,28 @@ def synthesize_gnani_tts(
     voice_cfg = cfg.get("voice", {})
     gnani_cfg = voice_cfg.get("gnani", {})
 
-    api_key = os.environ.get("GNANI_API_KEY") or gnani_cfg.get("api_key", "")
-    access_key = os.environ.get("GNANI_ACCESS_KEY") or gnani_cfg.get("access_key", "")
-    api_url = gnani_cfg.get("api_url", "https://tts.gnani.ai/v1/synthesize")
-    lang_code = gnani_cfg.get("lang_code", "te-IN" if language in ("te", "Telugu") else f"{language}-IN")
-    sample_rate = gnani_cfg.get("sample_rate", 24000)
+    api_key = (os.environ.get("GNANI_API_KEY") or gnani_cfg.get("api_key", "")).strip().strip('"')
+    access_key = (os.environ.get("GNANI_ACCESS_KEY") or gnani_cfg.get("access_key", "")).strip().strip('"')
+    api_url = gnani_cfg.get("api_url", "https://api.vachana.ai/api/v1/tts/inference")
+    gnani_model = gnani_cfg.get("model", "timbre-v3.0")
+    lang_code = gnani_cfg.get("lang_code", "te-IN" if language in ("te", "Telugu") else (language if "-" in str(language) else f"{language}-IN"))
+    sample_rate = int(gnani_cfg.get("sample_rate", 24000))
+
+    voice_aliases = {"male": "Prakash", "female": "Lakshmi"}
+    voice_name = voice_aliases.get(str(speaker).strip().lower(), str(speaker).strip() or "Prakash")
 
     if not api_key and not access_key:
         logger.warning("[Voice] GNANI_API_KEY / GNANI_ACCESS_KEY not configured in .env or config.yaml")
         print("\n  [WARNING] Gnani AI Cloud TTS selected but GNANI_API_KEY is empty in .env. Skipping cloud TTS.")
         return None
 
-    headers = {
-        "Content-Type": "application/json",
-        "x-api-key": api_key,
-        "x-access-key": access_key,
-    }
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["X-API-Key-ID"] = api_key
+        if "vachana.ai" not in api_url:
+            headers["x-api-key"] = api_key
+    if access_key:
+        headers["x-access-key"] = access_key
 
     import re
     sentences = re.split(r'(?<=[।\.!?])\s+', text.strip())
@@ -229,8 +198,9 @@ def synthesize_gnani_tts(
     if current:
         chunks.append(current)
 
-    logger.info(f"[Voice] Gnani TTS: Synthesizing {len(chunks)} chunk(s) (Voice: {speaker}, Lang: {lang_code})...")
+    logger.info(f"[Voice] Gnani TTS: Synthesizing {len(chunks)} chunk(s) (Model: {gnani_model}, Voice: {voice_name}, Lang: {lang_code})...")
     audio_segments = []
+    actual_sr = sample_rate
 
     for i, chunk in enumerate(chunks):
         if not chunk.strip():
@@ -238,9 +208,16 @@ def synthesize_gnani_tts(
         payload = {
             "text": chunk,
             "language": lang_code,
-            "voice": speaker.lower(),
-            "audio_format": "wav",
-            "sample_rate": sample_rate,
+            "voice": voice_name,
+            "model": gnani_model,
+            "speed": float(gnani_cfg.get("speed", 1.0)),
+            "audio_config": {
+                "sample_rate": sample_rate,
+                "num_channels": 1,
+                "sample_width": 2,
+                "encoding": "linear_pcm",
+                "container": "wav",
+            },
         }
 
         success_chunk = False
@@ -251,6 +228,7 @@ def synthesize_gnani_tts(
                     content = resp.content
                     if content.startswith(b"RIFF"):
                         data, sr = sf.read(io.BytesIO(content))
+                        actual_sr = int(sr)
                         audio_segments.append(data)
                         success_chunk = True
                         break
@@ -260,13 +238,14 @@ def synthesize_gnani_tts(
                         if b64_audio:
                             raw_wav = base64.b64decode(b64_audio)
                             data, sr = sf.read(io.BytesIO(raw_wav))
+                            actual_sr = int(sr)
                             audio_segments.append(data)
                             success_chunk = True
                             break
                         else:
                             logger.error(f"[Voice] Gnani returned unexpected JSON: {data_json}")
                 else:
-                    logger.warning(f"[Voice] Gnani attempt {attempt+1} failed (Status {resp.status_code}): {resp.text[:150]}")
+                    logger.warning(f"[Voice] Gnani attempt {attempt+1} failed (Status {resp.status_code}): {resp.text[:200]}")
                     time.sleep(2)
             except Exception as e:
                 logger.warning(f"[Voice] Gnani request error on attempt {attempt+1}: {e}")
@@ -285,7 +264,7 @@ def synthesize_gnani_tts(
         full_audio = full_audio * (0.95 / peak)
 
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-    sf.write(output_path, full_audio, sample_rate)
+    sf.write(output_path, full_audio, actual_sr)
     logger.info(f"[Voice] Gnani TTS synthesis successful: {output_path}")
     return output_path
 
@@ -425,13 +404,19 @@ def synthesize_speech(
     language = voice_cfg.get("language", language)
     lang = language
     
-    if language == "te":
+    if language in INDIC_REGIONAL_LANGS:
         lang_cfg = voice_cfg.get("telugu", {})
     else:
         lang_cfg = voice_cfg.get("english", {})
         
     speed = lang_cfg.get("speed", speed)
-    engine = lang_cfg.get("engine", "kokoro" if language == "en" else "indic")
+    raw_engine = lang_cfg.get("engine") or voice_cfg.get("engine")
+    try:
+        engine = resolve_tts_engine(language, raw_engine)
+    except ValueError as ve:
+        print(f"\n[FATAL ERROR] {ve}\n", file=sys.stderr)
+        logger.error(f"[Voice] {ve}")
+        return None
 
     _ensure_model_dirs()
     
@@ -458,12 +443,11 @@ def synthesize_speech(
                 )
                 if res:
                     return res
-                else:
-                    raise Exception("Kokoro TTS synthesis returned None")
+                raise Exception("Kokoro TTS synthesis returned None")
 
-            if engine == "indic":
+            if engine == "local":
                 indic_cfg = voice_cfg.get("indic", {})
-                indic_lang = indic_cfg.get("language", "Telugu")
+                indic_lang = indic_cfg.get("language", "Telugu" if language == "te" else language)
                 indic_speaker = indic_cfg.get("speaker", "Prakash")
                 indic_vibe = indic_cfg.get("vibe", "1")
                 
@@ -472,147 +456,36 @@ def synthesize_speech(
                     language=indic_lang,
                     speaker=indic_speaker,
                     vibe_profile=indic_vibe,
-                    output_path=output_path
+                    output_path=output_path,
                 )
                 if res:
                     return res
-                else:
-                    raise Exception("Indic TTS synthesis returned None")
+                raise Exception("Indic TTS synthesis returned None")
 
-            if engine == "gnani":
+            if engine == "api":
                 gnani_cfg = voice_cfg.get("gnani", {})
-                gnani_lang = gnani_cfg.get("lang_code", language)
+                gnani_lang = gnani_cfg.get("lang_code", f"{language}-IN")
                 gnani_speaker = gnani_cfg.get("speaker", "male")
+                api_key = os.environ.get("GNANI_API_KEY") or gnani_cfg.get("api_key", "")
+                access_key = os.environ.get("GNANI_ACCESS_KEY") or gnani_cfg.get("access_key", "")
+                if not api_key and not access_key:
+                    logger.error("[Voice] Gnani API selected (--tts api), but GNANI_API_KEY / GNANI_ACCESS_KEY are empty in .env.")
+                    return None
                 res = synthesize_gnani_tts(
                     text=text,
                     output_path=output_path,
                     language=gnani_lang,
                     speaker=gnani_speaker,
-                    config=config
+                    config=config,
                 )
                 if res:
                     return res
-                else:
-                    raise Exception("Gnani TTS synthesis returned None")
-
-            # Enforce engine isolation gates & fallback routing
-            SUPERTONIC_LANGS = {'en', 'ko', 'ja', 'ar', 'bg', 'cs', 'da', 'de', 'el', 'es', 'et', 'fi', 'fr', 'hi', 'hr', 'hu', 'id', 'it', 'lt', 'lv', 'nl', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sv', 'tr', 'uk', 'vi'}
-            if engine == "supertonic":
-                supertonic_lang = lang_cfg.get("supertonic_lang", language)
-                if supertonic_lang == "te" or language == "te":
-                    lang = "te"
-                else:
-                    lang = supertonic_lang
-                
-                if lang == "te":
-                    print("🔄 Target language is 'te' (Telugu). Bypassing Supertonic and routing payload directly to the Indic Voice Engine pipeline...")
-                    indic_cfg = voice_cfg.get("indic", {})
-                    indic_lang = indic_cfg.get("language", "Telugu")
-                    indic_speaker = indic_cfg.get("speaker", "Prakash")
-                    indic_vibe = indic_cfg.get("vibe", "1")
-                    res = synthesize_indic_tts(
-                        text=text,
-                        language=indic_lang,
-                        speaker=indic_speaker,
-                        vibe_profile=indic_vibe,
-                        output_path=output_path
-                    )
-                    if res:
-                        return res
-                    else:
-                        raise Exception("Indic TTS synthesis returned None")
-                elif lang in SUPERTONIC_LANGS:
-                    language = "en"
-                else:
-                    raise ValueError(f"Language '{lang}' is not supported by Supertonic.")
-
-            if language == "en":
-                if engine == "supertonic":
-                    import soundfile as sf
-                    global _supertonic_engine
-                    
-                    supertonic_dir = PROJECT_ROOT / "supertonic" / "py"
-                    if str(supertonic_dir) not in sys.path:
-                        sys.path.append(str(supertonic_dir))
-                        
-                    try:
-                        from helper import load_text_to_speech, load_voice_style
-                    except ImportError as e:
-                        logger.error(f"[Voice] Cannot import Supertonic: {e}. Ensure requirements in supertonic/py are installed.")
-                        return None
-                        
-                    onnx_dir = PROJECT_ROOT / "supertonic" / "assets" / "onnx"
-                    
-                    style_file = lang_cfg.get("supertonic_voice", "M1.json")
-                    super_lang = lang_cfg.get("supertonic_lang", "en")
-                    super_vibe = lang_cfg.get("supertonic_vibe", "neutral")
-                    
-                    logger.info(f"[Voice] Supertonic Config -> Style: {style_file}, Vibe: {super_vibe}, Lang: {super_lang}")
-                    
-                    style_path = PROJECT_ROOT / "supertonic" / "assets" / "voice_styles" / style_file
-                    
-                    if _supertonic_engine is None:
-                        logger.info("[Voice] Loading Supertonic TTS engine...")
-                        import torch
-                        use_gpu = torch.cuda.is_available()
-                        if use_gpu:
-                            logger.info("[Voice] GPU detected! Loading Supertonic TTS engine with GPU acceleration.")
-                        else:
-                            logger.info("[Voice] CUDA not detected. Loading Supertonic TTS engine on CPU.")
-                        _supertonic_engine = load_text_to_speech(str(onnx_dir), use_gpu=use_gpu)
-                            
-                    style = load_voice_style([str(style_path)])
-                    
-                    import re
-                    raw_sents = re.split(r'(?<=[.!?])\s+', text.strip())
-                    chunks = []
-                    current_chunk = []
-                    current_len = 0
-                    for sent in raw_sents:
-                        if not sent.strip():
-                            continue
-                        if current_len + len(sent) > 250:
-                            if current_chunk:
-                                chunks.append(" ".join(current_chunk))
-                            current_chunk = [sent]
-                            current_len = len(sent)
-                        else:
-                            current_chunk.append(sent)
-                            current_len += len(sent) + 1
-                    if current_chunk:
-                        chunks.append(" ".join(current_chunk))
-                        
-                    logger.info(f"[Voice] Split text into {len(chunks)} chunks for Supertonic synthesis")
-                    
-                    all_wavs = []
-                    sample_rate = _supertonic_engine.sample_rate
-                    for chunk_idx, chunk_text in enumerate(chunks, 1):
-                        logger.info(f"[Voice] Synthesizing chunk {chunk_idx}/{len(chunks)}: \"{chunk_text[:50]}...\" ({len(chunk_text)} chars)")
-                        wav, duration = _supertonic_engine(
-                            chunk_text, super_lang, style, 8, speed
-                        )
-                        w = wav[0, : int(sample_rate * duration[0].item())]
-                        all_wavs.append(w)
-                        
-                    if all_wavs:
-                        final_wav = np.concatenate(all_wavs)
-                        sf.write(output_path, final_wav, sample_rate)
-                        return output_path
-                    else:
-                        raise ValueError("No audio was synthesized from chunks")
-                else:
-                    raise ValueError(f"Unsupported English engine '{engine}'")
-            else:
-                raise ValueError(f"Unsupported language '{language}' or engine '{engine}'")
+                raise Exception("Gnani TTS synthesis returned None")
 
         except ValueError as ve:
-            print(f"\n[FATAL ERROR] ValueError encountered during text preprocessing/routing:")
-            print(f"Details: {ve}")
-            print(f"Text length: {len(text)} characters")
-            print(f"Target language: {language} (original parameter: {lang})")
-            print(f"Engine: {engine}")
-            print("Gracefully exiting application to prevent further cascade failures.\n")
-            sys.exit(1)
+            print(f"\n[FATAL ERROR] {ve}\n", file=sys.stderr)
+            logger.error(f"[Voice] {ve}")
+            return None
         except Exception as e:
             logger.warning(f"[Voice] Attempt {attempt} failed: {e}")
             import traceback

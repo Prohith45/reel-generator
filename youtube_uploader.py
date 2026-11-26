@@ -169,6 +169,27 @@ def get_authenticated_credentials(allow_browser_flow: bool = True):
     raise RuntimeError("No valid YouTube credentials found and interactive flow is disabled.")
 
 
+def verify_youtube_upload_auth() -> Dict[str, Any]:
+    """
+    Verify YouTube OAuth2 credentials by obtaining credentials and refreshing
+    the access token cleanly (supports youtube.upload-only scopes without
+    requiring youtube.readonly / channels?mine=true).
+    """
+    import google.auth.transport.requests
+
+    creds = get_authenticated_credentials(allow_browser_flow=False)
+    creds.refresh(google.auth.transport.requests.Request())
+    _save_credentials(creds)
+    scopes = list(getattr(creds, "scopes", None) or SCOPES)
+    has_upload_scope = any("youtube.upload" in s for s in scopes)
+    return {
+        "valid": bool(getattr(creds, "token", None)) and not getattr(creds, "expired", True),
+        "has_refresh": bool(getattr(creds, "refresh_token", None)),
+        "upload_scope_active": has_upload_scope,
+        "scopes": scopes,
+    }
+
+
 def _save_credentials(creds):
     """Persist credentials to config/token.json and update .env."""
     TOKEN_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)

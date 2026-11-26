@@ -653,23 +653,25 @@ def build_motion_25d_video(
     # Set Chromium GPU and memory limits environment variables
     render_env = os.environ.copy()
     render_env["HF_WORKERS"] = "2"
-    render_env["PUPPETEER_ARGS"] = "--use-gl=angle --use-angle=d3d11 --enable-webgl --disable-dev-shm-usage"
-    render_env["CHROMIUM_FLAGS"] = "--use-gl=angle --use-angle=d3d11 --enable-webgl --disable-dev-shm-usage"
+    render_env["PUPPETEER_ARGS"] = "--use-gl=angle --use-angle=vulkan --enable-webgl --disable-dev-shm-usage --no-sandbox"
+    render_env["CHROMIUM_FLAGS"] = "--use-gl=angle --use-angle=vulkan --enable-webgl --disable-dev-shm-usage --no-sandbox"
 
     logger.info(f"[Motion25D] Rendering via HyperFrames CLI -> {output_mp4.name} ({duration:.2f}s @ {fps}fps, 2 workers, GPU accelerated)...")
     t0 = time.time()
 
+    hf_bin = shutil.which("hyperframes") or "hyperframes"
+    npx_bin = shutil.which("npx") or "npx"
     commands = [
-        f'hyperframes render "{comp_dir}" -o "{output_mp4}" --fps {fps} --workers 2 --browser-gpu --gpu',
-        f'npx hyperframes render "{comp_dir}" -o "{output_mp4}" --fps {fps} --workers 2 --browser-gpu --gpu',
-        f'hyperframes render "{comp_dir}" -o "{output_mp4}" --fps {fps}',
+        [hf_bin, "render", str(comp_dir), "-o", str(output_mp4), "--fps", str(fps), "--workers", "2", "--browser-gpu", "--gpu"],
+        [npx_bin, "hyperframes", "render", str(comp_dir), "-o", str(output_mp4), "--fps", str(fps), "--workers", "2", "--browser-gpu", "--gpu"],
+        [hf_bin, "render", str(comp_dir), "-o", str(output_mp4), "--fps", str(fps)],
     ]
 
     rendered_ok = False
     for cmd in commands:
         try:
-            logger.info(f"[Motion25D] Executing: {cmd}")
-            res = subprocess.run(cmd, capture_output=True, text=True, shell=True, env=render_env)
+            logger.info(f"[Motion25D] Executing: {' '.join(cmd)}")
+            res = subprocess.run(cmd, capture_output=True, text=True, shell=False, env=render_env)
             if res.returncode == 0 and output_mp4.exists() and output_mp4.stat().st_size > 50000:
                 elapsed = time.time() - t0
                 logger.info(f"[Motion25D] Rendered successfully in {elapsed:.1f}s: {output_mp4.name} ({output_mp4.stat().st_size} bytes)")
@@ -678,7 +680,7 @@ def build_motion_25d_video(
             else:
                 logger.warning(f"[Motion25D] Command failed (Code {res.returncode}): {res.stderr[:300]}")
         except Exception as e:
-            logger.warning(f"[Motion25D] Execution error with {cmd.split()[0]}: {e}")
+            logger.warning(f"[Motion25D] Execution error with {cmd[0]}: {e}")
 
     try:
         shutil.rmtree(comp_dir, ignore_errors=True)

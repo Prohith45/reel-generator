@@ -9,8 +9,10 @@ Uses Pillow for frame rendering and MoviePy for video assembly.
 """
 
 import os
+import sys
 import math
 import random
+import shutil
 import logging
 import time
 import subprocess
@@ -26,17 +28,59 @@ PROJECT_ROOT = Path(__file__).parent.parent.resolve()
 
 _NVENC_AVAILABLE: Optional[bool] = None
 
+
+def _probe_nvenc_binary(ffmpeg_exe: str) -> bool:
+    """Verify h264_nvenc works at runtime on the given ffmpeg binary."""
+    try:
+        res = subprocess.run(
+            [
+                ffmpeg_exe, "-v", "error",
+                "-f", "lavfi", "-i", "color=black:s=256x256:d=0.1",
+                "-c:v", "h264_nvenc", "-f", "null", "-",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        return res.returncode == 0
+    except Exception:
+        return False
+
+
 def is_nvenc_available() -> bool:
-    """Check if ffmpeg supports h264_nvenc hardware acceleration."""
+    """
+    Check if h264_nvenc hardware acceleration actually works at runtime.
+    If imageio-ffmpeg's bundled binary fails (e.g. NVENC API mismatch with host driver),
+    falls back to system `ffmpeg` and updates IMAGEIO_FFMPEG_EXE + moviepy.config.FFMPEG_BINARY.
+    """
     global _NVENC_AVAILABLE
     if _NVENC_AVAILABLE is not None:
         return _NVENC_AVAILABLE
+
+    candidates = []
     try:
-        res = subprocess.run(["ffmpeg", "-encoders"], capture_output=True, text=True, timeout=5)
-        _NVENC_AVAILABLE = "h264_nvenc" in (res.stdout or "")
+        from imageio_ffmpeg import get_ffmpeg_exe
+        candidates.append(("imageio", get_ffmpeg_exe()))
     except Exception:
-        _NVENC_AVAILABLE = False
-    return _NVENC_AVAILABLE
+        pass
+    sys_ffmpeg = shutil.which("ffmpeg")
+    if sys_ffmpeg and all(c[1] != sys_ffmpeg for c in candidates):
+        candidates.append(("system", sys_ffmpeg))
+
+    for kind, exe in candidates:
+        if exe and _probe_nvenc_binary(exe):
+            if kind == "system":
+                os.environ["IMAGEIO_FFMPEG_EXE"] = exe
+                for mod_name, mod in list(sys.modules.items()):
+                    if "moviepy" in mod_name and hasattr(mod, "FFMPEG_BINARY"):
+                        setattr(mod, "FFMPEG_BINARY", exe)
+                logger.info(f"[NVENC] Using system ffmpeg for h264_nvenc: {exe}")
+            _NVENC_AVAILABLE = True
+            return True
+
+    logger.warning("[NVENC] Runtime h264_nvenc probe failed on all ffmpeg binaries; falling back to libx264.")
+    _NVENC_AVAILABLE = False
+    return False
 
 
 def get_video_encoder_settings(video_cfg: Dict[str, Any]) -> Tuple[str, List[str], str, int]:
@@ -453,11 +497,17 @@ def compose_video(
     width = video_cfg.get("width", 1080)
     height = video_cfg.get("height", 1920)
     fps = video_cfg.get("fps", 30)
-    
+
+    sub_cfg = config.get("subtitles", {})
+    voice_lang = str(config.get("voice", {}).get("language", language) or language).lower()
+    subtitles_enabled = bool(sub_cfg.get("enabled", True)) and str(language).lower() != "te" and voice_lang != "te"
+    if not subtitles_enabled:
+        logger.info("[Composer] Subtitles disabled (language='%s', subtitles.enabled=%s). Rendering voice-only video.", voice_lang, sub_cfg.get("enabled", True))
+
     # ── earshot Procedural SFX & Music Mixing Hook ──
-    sub_mode = config.get("subtitles", {}).get("mode", "karaoke")
+    sub_mode = sub_cfg.get("mode", "karaoke")
     k_data = None
-    if sub_mode == "kinetic_3layer":
+    if subtitles_enabled and sub_mode == "kinetic_3layer":
         from src.subtitle_engine import generate_kinetic_3layer_data
         k_data = generate_kinetic_3layer_data(sentence_timings, chapter_cues, default_topic=topic or "HOW IT WORKS")
         if not sfx_events:
@@ -607,25 +657,29 @@ def compose_video(
             if master_clip.w != width or master_clip.h != height:
                 master_clip = master_clip.resized((width, height)) if hasattr(master_clip, "resized") else master_clip.resize((width, height))
 
-            # Subtitle overlay (Karaoke or 3-Layer Kinetic)
-            dummy_sub_frame = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-            def make_standalone_sub_frame(t):
-                if k_data:
-                    from src.subtitle_engine import render_kinetic_3layer_frame
-                    sub_img = render_kinetic_3layer_frame(dummy_sub_frame, t, k_data, config, return_rgba=True)
-                    return np.array(sub_img)
-                current_sentence = None
-                for sent_data in sentence_timings:
-                    if sent_data["start"] <= t < sent_data["end"]:
-                        current_sentence = sent_data
-                        break
-                if current_sentence:
-                    sub_img = render_subtitle_frame(dummy_sub_frame, current_sentence, t, config, return_rgba=True)
-                    return np.array(sub_img)
-                return np.zeros((height, width, 4), dtype=np.uint8)
+            # Subtitle overlay (Karaoke or 3-Layer Kinetic) — skipped when subtitles_enabled is False
+            subtitle_clip = None
+            if subtitles_enabled:
+                dummy_sub_frame = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+                def make_standalone_sub_frame(t):
+                    if k_data:
+                        from src.subtitle_engine import render_kinetic_3layer_frame
+                        sub_img = render_kinetic_3layer_frame(dummy_sub_frame, t, k_data, config, return_rgba=True)
+                        return np.array(sub_img)
+                    current_sentence = None
+                    for sent_data in sentence_timings:
+                        if sent_data["start"] <= t < sent_data["end"]:
+                            current_sentence = sent_data
+                            break
+                    if current_sentence:
+                        sub_img = render_subtitle_frame(dummy_sub_frame, current_sentence, t, config, return_rgba=True)
+                        return np.array(sub_img)
+                    return np.zeros((height, width, 4), dtype=np.uint8)
 
-            subtitle_clip = VideoClip(make_standalone_sub_frame, duration=total_duration)
-            comp = CompositeVideoClip([master_clip, subtitle_clip], size=(width, height))
+                subtitle_clip = VideoClip(make_standalone_sub_frame, duration=total_duration)
+                comp = CompositeVideoClip([master_clip, subtitle_clip], size=(width, height))
+            else:
+                comp = master_clip
             final_clip = comp.with_duration(total_duration) if hasattr(comp, "with_duration") else comp.set_duration(total_duration)
             final_clip = final_clip.with_audio(audio_clip) if hasattr(final_clip, "with_audio") else final_clip.set_audio(audio_clip)
 
@@ -645,7 +699,8 @@ def compose_video(
 
             try:
                 master_clip.close()
-                subtitle_clip.close()
+                if subtitle_clip is not None:
+                    subtitle_clip.close()
                 final_clip.close()
                 audio_clip.close()
             except Exception:
@@ -1165,26 +1220,28 @@ def compose_video(
     _clips_to_close = []
     
     try:
-        # ── Dedicated transparent subtitle layer on top of all images and B-roll ──
-        dummy_sub_frame = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-        def make_subtitle_frame(t):
-            if k_data:
-                from src.subtitle_engine import render_kinetic_3layer_frame
-                sub_img = render_kinetic_3layer_frame(dummy_sub_frame, t, k_data, config, return_rgba=True)
-                return np.array(sub_img)
-            current_sentence = None
-            for sent_data in sentence_timings:
-                if sent_data["start"] <= t < sent_data["end"]:
-                    current_sentence = sent_data
-                    break
-            
-            if current_sentence:
-                sub_img = render_subtitle_frame(dummy_sub_frame, current_sentence, t, config, return_rgba=True)
-                return np.array(sub_img)
-            return np.zeros((height, width, 4), dtype=np.uint8)
+        subtitle_clip = None
+        if subtitles_enabled:
+            # ── Dedicated transparent subtitle layer on top of all images and B-roll ──
+            dummy_sub_frame = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+            def make_subtitle_frame(t):
+                if k_data:
+                    from src.subtitle_engine import render_kinetic_3layer_frame
+                    sub_img = render_kinetic_3layer_frame(dummy_sub_frame, t, k_data, config, return_rgba=True)
+                    return np.array(sub_img)
+                current_sentence = None
+                for sent_data in sentence_timings:
+                    if sent_data["start"] <= t < sent_data["end"]:
+                        current_sentence = sent_data
+                        break
+                
+                if current_sentence:
+                    sub_img = render_subtitle_frame(dummy_sub_frame, current_sentence, t, config, return_rgba=True)
+                    return np.array(sub_img)
+                return np.zeros((height, width, 4), dtype=np.uint8)
 
-        subtitle_clip = VideoClip(make_subtitle_frame, duration=total_duration)
-        _clips_to_close.append(subtitle_clip)
+            subtitle_clip = VideoClip(make_subtitle_frame, duration=total_duration)
+            _clips_to_close.append(subtitle_clip)
         if stitched_full_hf_path and os.path.exists(stitched_full_hf_path) and os.path.getsize(stitched_full_hf_path) > 0:
             logger.info("[Composer] Using pre-stitched HyperFrames video as base video layer (Fast Mode).")
             base_hf_clip = VideoFileClip(stitched_full_hf_path).without_audio()
@@ -1195,15 +1252,16 @@ def compose_video(
             _clips_to_close.append(base_hf_clip)
             
             from moviepy import CompositeVideoClip
-            comp = CompositeVideoClip([base_hf_clip, subtitle_clip], size=(width, height))
+            hf_layers = [base_hf_clip] + ([subtitle_clip] if subtitle_clip is not None else [])
+            comp = CompositeVideoClip(hf_layers, size=(width, height)) if len(hf_layers) > 1 else base_hf_clip
             base_video_clip = comp.with_duration(total_duration) if hasattr(comp, "with_duration") else comp.set_duration(total_duration)
             _clips_to_close.append(base_video_clip)
         else:
             base_video_clip = VideoClip(make_frame, duration=total_duration)
             _clips_to_close.append(base_video_clip)
             from moviepy import CompositeVideoClip
-            all_layers = [base_video_clip] + video_clips_overlay + [subtitle_clip]
-            comp = CompositeVideoClip(all_layers, size=(width, height))
+            all_layers = [base_video_clip] + video_clips_overlay + ([subtitle_clip] if subtitle_clip is not None else [])
+            comp = CompositeVideoClip(all_layers, size=(width, height)) if len(all_layers) > 1 else base_video_clip
             base_video_clip = comp.with_duration(total_duration) if hasattr(comp, "with_duration") else comp.set_duration(total_duration)
             _clips_to_close.append(base_video_clip)
             for c in video_clips_overlay:
@@ -1384,12 +1442,16 @@ def compose_video(
                     # Prepare topic text to overlay on the chalkboard
                     intro_text = topic if topic else "Today's Topic"
                     
-                    # Find a valid font to prevent ValueError/cannot open resource on Windows
+                    # Find a valid Linux/POSIX bold font before Pillow fallback
                     font_choices = [
-                        "impact.ttf", "Impact.ttf", "arialbd.ttf", "Arial Bold.ttf", "arial.ttf", "Arial.ttf",
-                        "calibrib.ttf", "segoeui.ttf", "DejaVuSans.ttf"
+                        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                        "DejaVuSans-Bold.ttf",
+                        "DejaVuSans.ttf",
                     ]
-                    valid_font = "impact.ttf"
+                    valid_font = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
                     from PIL import ImageFont
                     for f_name in font_choices:
                         try:

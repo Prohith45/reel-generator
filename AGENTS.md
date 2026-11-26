@@ -1,211 +1,117 @@
-# Agent Setup Guide
+# Agent Setup Guide (Ubuntu 26.04 Linux)
 
-This file is for coding agents and IDE assistants that receive this repository and need to set it up on a Windows machine. Follow this file before modifying app behavior.
+This file is for coding agents and IDE assistants setting up or maintaining this repository on **Ubuntu 26.04 Linux (`zsh`)**. Follow these rules before modifying app behavior.
 
 ## Objective
 
-Make the project runnable from a fresh clone on Windows. Do not assume large local assets were committed. Recreate them using documented downloads/builds.
-
-Primary repo:
-
-```text
-https://github.com/Bitradevendra/reel-generater.git
-```
+Keep the project runnable on Ubuntu 26.04 Linux (`python3.12`, NVIDIA CUDA, Docker SearXNG, HyperFrames, Playwright, `agent-browser`, `earshot`, Blender). Do not assume large local assets or models were committed.
 
 ## Non-Negotiable Rules
 
-- Do not commit `venv/`, caches, generated videos, logs, model binaries, or downloaded `.gguf` files.
-- Do not vendor the raw `script/llama.cpp` directory into the parent repo. It is a Git submodule.
-- Do not replace `script/model.gguf` in `config.yaml` with a machine-specific absolute path.
-- Keep setup commands Windows PowerShell compatible.
-- If a model download fails, report the failing URL/model name and the exact command that failed.
-- If you change setup docs, test or at least syntax-check the commands you touched.
+- Strictly Ubuntu Linux / Zsh / POSIX paths. Never introduce Windows PowerShell, `.bat`, `Scripts/python.exe`, `d3d11`, `selenium`, `duckduckgo_search`, or `C:\` paths.
+- Always use `./venv/bin/python` (Python `3.12`) or `./reel`—never bare `python` if the host defaults to `3.14+`.
+- Keep `tools/earshot/.venv` strictly isolated from `./venv`.
+- Do not overwrite an existing `.env` containing a real `GEMINI_API_KEY`.
+- Do not commit `venv/`, `tools/**/.venv/`, `docker/searxng/settings.yml`, `.env`, `.env.*` (except `.env.example`), `outputs/`, `assets/sfx_cache/`, `projects/*/renders/`, `*.mp4`, `*.wav`, `src/script/*.gguf`, or `*.log`.
+- Keep `src/script/llama.cpp` as a Git submodule pointer, not copied source.
+- Keep `script.model_path` in `config.yaml` as `src/script/model.gguf` and `blender.executable_path` as `/usr/bin/blender`.
 
 ## Expected Local-Only Assets
 
-These are intentionally not stored in Git:
+These are intentionally excluded from Git and recreated during setup:
 
 ```text
 venv/
+tools/earshot/.venv/
+docker/searxng/settings.yml
 outputs/
+assets/sfx_cache/
+projects/*/renders/
+projects/*/voice.wav
 src/script/*.gguf
-src/voice/models/
-src/language_converter/.hf_cache/
-src/script/.cache/
-src/script/llama.cpp/build/
+*.mp4
+*.wav
 *.log
 ```
 
-They are recreated during setup.
+## Fresh Ubuntu 26.04 Setup
 
-## Fresh Windows Setup
-
-Run in PowerShell.
-
-> [!TIP]
-> You can automate steps 3 through 8 by running the one-click **[setup.bat](file:///C:/Users/papan/downloads/reel/setup.bat)** script after cloning the repo.
-
-### 1. Install system dependencies
-
-```powershell
-winget install --id Git.Git -e
-winget install --id Python.Python.3.11 -e
-winget install --id Kitware.CMake -e
-winget install --id Google.Chrome -e
-winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+### 1. System Dependencies
+```zsh
+sudo apt update && sudo apt install -y \
+  espeak-ng libsndfile1 fonts-liberation fonts-dejavu-core curl jq ffmpeg blender
 ```
 
-Open a new PowerShell window after installing these.
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+### 2. Main Python 3.12 Virtual Environment (`./venv`)
+```zsh
+python3.12 -m venv venv
+./venv/bin/pip install --upgrade pip
+TMPDIR=/var/tmp ./venv/bin/pip install --no-cache-dir \
+  torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
+TMPDIR=/var/tmp ./venv/bin/pip install --no-cache-dir --prefer-binary -r requirements.txt
+./venv/bin/playwright install chromium
+sudo ./venv/bin/playwright install-deps chromium
 ```
 
-### 2. Clone with submodules
+### 3. Isolated Sub-Environments (`tools/earshot/.venv` & `tools/indic_tts/.venv`)
+```zsh
+python3.12 -m venv tools/earshot/.venv
+./tools/earshot/.venv/bin/pip install --upgrade pip
+TMPDIR=/var/tmp ./tools/earshot/.venv/bin/pip install --no-cache-dir \
+  torch --index-url https://download.pytorch.org/whl/cpu
+TMPDIR=/var/tmp ./tools/earshot/.venv/bin/pip install --no-cache-dir -e tools/earshot
 
-```powershell
-cd $env:USERPROFILE\Downloads
-git clone --recurse-submodules https://github.com/Bitradevendra/reel-generater.git
-cd reel-generater
+python3.12 -m venv tools/indic_tts/.venv
+./tools/indic_tts/.venv/bin/pip install --upgrade pip
+TMPDIR=/var/tmp ./tools/indic_tts/.venv/bin/pip install --no-cache-dir \
+  torch torchaudio --index-url https://download.pytorch.org/whl/cu128
+TMPDIR=/var/tmp ./tools/indic_tts/.venv/bin/pip install --no-cache-dir \
+  soundfile accelerate git+https://github.com/huggingface/parler-tts.git
+```
+
+### 4. Global Node CLIs & Antigravity MCP
+```zsh
+npm install -g hyperframes agent-browser chrome-devtools-mcp@latest
+agent-browser install --with-deps
+```
+
+### 5. Local SearXNG Docker & Audio Caches
+```zsh
+sudo docker compose -f docker/searxng/docker-compose.yml up -d
+./venv/bin/python -c "from src.sfx_engine import ensure_sfx_cache; print(ensure_sfx_cache())"
+./venv/bin/python scripts/generate_tech_bed.py
+```
+
+### 6. Optional Local GGUF Fallback (`llama.cpp` + `model.gguf`)
+Only needed if running `--llm local` offline without `GEMINI_API_KEY`:
+```zsh
 git submodule update --init --recursive
-```
-
-### 3. Create venv and install Python dependencies
-
-```powershell
-py -3.11 -m venv venv
-.\venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip setuptools wheel
-# Note: PyTorch with CUDA 12.1 is enforced automatically via requirements.txt
-pip install --prefer-binary -r requirements.txt
-```
-
-### 4. Build llama.cpp CLI fallback with GPU acceleration
-
-```powershell
-cd src\script\llama.cpp
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DGGML_CUDA=ON
-cmake --build build --config Release
-cd ..\..\..
-```
-
-Verify:
-
-```powershell
-Test-Path .\src\script\llama.cpp\build\bin\Release\llama-cli.exe
-```
-
-Expected: `True`.
-
-### 5. Download the GGUF script model
-
-```powershell
-cd src\script
-python get_model.py
-cd ..\..
-```
-
-The required file is:
-
-```text
-src/script/model.gguf
-```
-
-If the automatic downloader fails, manually download a GGUF model from one of:
-
-```text
-https://huggingface.co/bartowski/deepseek-r1-distill-qwen-7b-gguf
-https://huggingface.co/QuantFactory/Phi-3-5-mini-instruct-GGUF
-```
-
-Then rename it to `model.gguf` and place it in `src/script/`.
-
-### 6. Preload translation model
-
-Translation uses Facebook NLLB:
-
-```powershell
-python -c "from transformers import AutoModelForSeq2SeqLM, AutoTokenizer; AutoTokenizer.from_pretrained('facebook/nllb-200-distilled-600M', src_lang='eng_Latn'); AutoModelForSeq2SeqLM.from_pretrained('facebook/nllb-200-distilled-600M', use_safetensors=True); print('NLLB translation model ready')"
-```
-
-### 7. Verify Chrome/Selenium image scraping
-
-```powershell
-python -c "from selenium import webdriver; from selenium.webdriver.chrome.options import Options; o=Options(); o.add_argument('--headless=new'); d=webdriver.Chrome(options=o); print('Chrome started'); d.quit(); print('Chrome/Selenium ready')"
+cd src/script/llama.cpp && cmake -S . -B build -DGGML_CUDA=ON && cmake --build build --config Release -j && cd ../../..
+./venv/bin/python src/script/get_model.py
 ```
 
 ## Full Verification Checklist
 
-Run from repo root with venv active:
-
-```powershell
-python --version
-python -c "import torch, transformers, moviepy, selenium, yaml; print('Python packages ready')"
-Test-Path .\src\script\model.gguf
-Test-Path .\src\script\llama.cpp\build\bin\Release\llama-cli.exe
-python -c "from transformers import AutoTokenizer; AutoTokenizer.from_pretrained('facebook/nllb-200-distilled-600M', src_lang='eng_Latn'); print('HF tokenizers ready')"
-```
-
-Expected:
-
-- Python is `3.11.x`.
-- Imports succeed.
-- All `Test-Path` checks return `True`.
-- Hugging Face tokenizer loads.
-
-## Run The App
-
-```powershell
-.\venv\Scripts\Activate.ps1
-python main.py
+```zsh
+./reel doctor
+./venv/bin/python -m py_compile src/*.py projects/*/build_reel.py
+./reel verify-auth
 ```
 
 ## Important Architecture Notes
 
-- `src/script_engine.py` tries `llama-cpp-python` first, then falls back to compiled `llama-cli.exe`, then can fall back to Ollama if enabled.
-- `config.yaml` must keep `script.model_path` as `src/script/model.gguf` for portable setup.
-- English/International voice uses Kokoro TTS (local via python package).
-- Indian regional languages voice uses Indic TTS (local via transformer model).
-- Translation uses `facebook/nllb-200-distilled-600M`.
-- Image scraping uses Selenium and Chrome.
-- Video rendering uses MoviePy and `imageio-ffmpeg`.
-
-## Known Risks To Report
-
-Report these clearly instead of silently changing project behavior:
-
-- `llama-cpp-python` wheel build failure.
-- Visual Studio C++ Build Tools missing or incomplete.
-- Hugging Face download/network failure.
-- Low disk space for `.gguf` or NLLB models.
-- Chrome/Selenium driver mismatch.
-- GPU-specific PyTorch or CUDA mismatch.
+- `src/script_engine.py` uses Google Gemini API (`llm_mode: "api"`) by default, with local GGUF (`llama-cpp-python` / `llama-cli` / Ollama) as `--llm local`.
+- `src/search_engine.py` queries local SearXNG (`http://127.0.0.1:8888/search?format=json`) first and falls back to Gemini Search Grounding.
+- `src/browser_engine.py` uses `agent-browser` (`--args --no-sandbox`) with Playwright Chromium fallback.
+- `src/hyperframes_engine.py` renders via `hyperframes` CLI (`shell=False`) and falls back to Playwright deterministic `window.__hf_seek(t)` frame piping.
+- `src/video_engine.py` probes `h264_nvenc` at runtime and routes MoviePy to `/usr/bin/ffmpeg` when `imageio-ffmpeg` requires a newer driver API.
+- `src/tts.py`: `kokoro` (CUDA, in `./venv`) is active for `en`/`es`/`fr`/`hi`/etc.; Telugu/regional (`te`) uses `--tts api` (Gnani AI via `.env` keys) or `--tts local` (isolated `tools/indic_tts/.venv` worker running `ai4bharat/indic-parler-tts`).
 
 ## Git Hygiene
 
 Before committing, run:
 
-```powershell
+```zsh
 git status -sb
-git diff --stat
+./venv/bin/python scripts/audit_staged.py
 ```
-
-Make sure no generated or model files are staged:
-
-```powershell
-git diff --cached --name-only
-```
-
-If any of these appear staged, unstage them:
-
-```text
-venv/
-outputs/
-src/script/*.gguf
-src/voice/models/
-src/language_converter/.hf_cache/
-src/script/llama.cpp/build/
-*.log
-```
-
-Use normal commits for docs/setup fixes. Keep `script/llama.cpp` as a submodule pointer, not copied source.

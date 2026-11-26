@@ -22,10 +22,6 @@ socket.setdefaulttimeout(10.0)
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
-try:
-    from ddgs import DDGS
-except ImportError:
-    from duckduckgo_search import DDGS
 
 logger = logging.getLogger(__name__)
 
@@ -35,22 +31,6 @@ try:
     from dotenv import load_dotenv
     load_dotenv(PROJECT_ROOT / ".env")
 except ImportError:
-    pass
-
-# ── Monkey-patch undetected_chromedriver to silence WinError 6 on garbage collection ──
-try:
-    import undetected_chromedriver as uc
-    _orig_uc_del = getattr(uc.Chrome, "__del__", None)
-    def _safe_uc_del(self):
-        try:
-            if _orig_uc_del:
-                _orig_uc_del(self)
-        except OSError:
-            pass
-        except Exception:
-            pass
-    uc.Chrome.__del__ = _safe_uc_del
-except Exception:
     pass
 
 USER_AGENTS = [
@@ -512,29 +492,27 @@ def is_technical_domain(url: str) -> bool:
 
 def safe_scrape(query: str, count: int, session: requests.Session, keywords: list = None, mode: str = 'default') -> list:
     max_retries = 3
-    import time
     for attempt in range(1, max_retries + 1):
         urls = []
         try:
-            urls = _scrape_ddg_api(query, count=count, keywords=keywords, mode=mode)
+            urls = _scrape_searxng_api(query, count=count, keywords=keywords, mode=mode)
         except Exception as e:
-            logger.warning(f"[Image] DDG scrape failed: {e}")
-            
+            logger.warning(f"[Image] SearXNG search failed: {e}")
+
         if not urls:
             try:
                 urls = _scrape_google_api(query, count=count, session=session)
-            except Exception as e:
+            except Exception:
                 pass
-                
+
         if not urls:
             try:
                 urls = _scrape_bing_api(query, count=count, session=session)
-            except Exception as e:
+            except Exception:
                 pass
-                
+
         filtered_urls = []
         for u in urls:
-            # Check score of fallback URLs too
             score = score_image_relevance({'image': u}, keywords or [], mode)
             if score >= MIN_IMAGE_SCORE and is_technical_domain(u) and u not in filtered_urls:
                 logger.info(f"[FALLBACK_ACCEPTED] [IMAGE_SCORE: {score}] URL: {u}")
@@ -542,14 +520,14 @@ def safe_scrape(query: str, count: int, session: requests.Session, keywords: lis
             else:
                 if score < MIN_IMAGE_SCORE:
                     logger.info(f"[FALLBACK_REJECTED] [IMAGE_SCORE: {score} < {MIN_IMAGE_SCORE}] URL: {u}")
-                
+
         if filtered_urls:
             return filtered_urls
-            
-        delay = (2 ** attempt) * 5
-        logger.warning(f"[Image] Rate limit or empty results. Retrying in {delay} seconds (Attempt {attempt}/{max_retries})")
+
+        delay = (2 ** attempt) * 2
+        logger.warning(f"[Image] Empty results. Retrying in {delay} seconds (Attempt {attempt}/{max_retries})")
         time.sleep(delay)
-        
+
     return []
 
 
@@ -748,53 +726,36 @@ def score_image_relevance(result: dict, keywords: list, mode: str, topic: str = 
         
     return score
 
-def _scrape_ddg_api(query: str, count: int = 5, keywords: list = None, mode: str = 'default') -> list:
+def _scrape_searxng_api(query: str, count: int = 5, keywords: list = None, mode: str = 'default') -> list:
     query = preprocess_search_query(query)
-    wait_time = 1.0  # Reduced wait time since library handles rate limits better
-    logger.info(f"[DUCKDUCKGO_SEARCH] Query: '{query}', Sleeping {wait_time:.1f}s")
-    import time
-    time.sleep(wait_time)
-    
-    urls = []
-    
-    def perform_search(search_query):
-        try:
-            try:
-                from ddgs import DDGS
-            except ImportError:
-                from duckduckgo_search import DDGS
-                
-            with DDGS() as ddgs:
-                # We fetch a larger pool to score
-                results = list(ddgs.images(search_query, region="wt-wt", safesearch="off", max_results=count*4))
-                
-                scored_results = []
-                for r in results:
-                    score = score_image_relevance(r, keywords or [], mode)
-                    scored_results.append((score, r))
-                    
-                # Sort highest scores first
-                scored_results.sort(key=lambda x: x[0], reverse=True)
-                
-                valid_urls = []
-                for score, r in scored_results:
-                    img_url = r.get('image')
-                    if score < MIN_IMAGE_SCORE:
-                        logger.info(f"[IMAGE_REJECTED] [IMAGE_SCORE: {score} < {MIN_IMAGE_SCORE}] Title: '{r.get('title')}'")
-                        continue
-                        
-                    if img_url and img_url not in valid_urls:
-                        logger.info(f"[IMAGE_ACCEPTED] [IMAGE_SCORE: {score}] Title: '{r.get('title')}' URL: {img_url}")
-                        valid_urls.append(img_url)
-                    if len(valid_urls) >= count:
-                        break
-                return valid_urls
-        except Exception as e:
-            logger.warning(f"[DUCKDUCKGO_SEARCH] Search failed for '{search_query}': {e}")
-            return []
+    logger.info(f"[SEARXNG_SEARCH] Query: '{query}'")
+    try:
+        from src.search_engine import search_images
+        results = search_images(query, max_results=count * 4)
 
-    urls = perform_search(query)
-    return urls
+        scored_results = []
+        for r in results:
+            score = score_image_relevance(r, keywords or [], mode)
+            scored_results.append((score, r))
+
+        scored_results.sort(key=lambda x: x[0], reverse=True)
+
+        valid_urls = []
+        for score, r in scored_results:
+            img_url = r.get('image')
+            if score < MIN_IMAGE_SCORE:
+                logger.info(f"[IMAGE_REJECTED] [IMAGE_SCORE: {score} < {MIN_IMAGE_SCORE}] Title: '{r.get('title')}'")
+                continue
+
+            if img_url and img_url not in valid_urls:
+                logger.info(f"[IMAGE_ACCEPTED] [IMAGE_SCORE: {score}] Title: '{r.get('title')}' URL: {img_url}")
+                valid_urls.append(img_url)
+            if len(valid_urls) >= count:
+                break
+        return valid_urls
+    except Exception as e:
+        logger.warning(f"[SEARXNG_SEARCH] Search failed for '{query}': {e}")
+        return []
 
 
 def _scrape_bing_api(
@@ -804,78 +765,32 @@ def _scrape_bing_api(
     wait_seconds: Optional[float] = None,
     aspect_wide: bool = True,
 ) -> List[str]:
-    """Scrape image URLs from Bing using Selenium."""
+    """Fetch image URLs from Bing Images via HTTP + BeautifulSoup (no Selenium)."""
     query = preprocess_search_query(query)
-    wait_time = wait_seconds if wait_seconds is not None else random.uniform(8, 12)
-    if wait_time > 0:
-        logger.info(f"[Image] Respecting rate limit, sleeping for {wait_time:.2f} seconds before Bing call for: '{query}'")
-        time.sleep(wait_time)
-    urls = []
-    
-    engineered_query = query
-    logger.info(f"[Image] Searching Bing query: '{engineered_query}'")
-    
+    urls: List[str] = []
+    logger.info(f"[Image] Searching Bing HTTP query: '{query}'")
     try:
-        import undetected_chromedriver as uc
-        from selenium.webdriver.common.by import By
-        
-        options = uc.ChromeOptions()
-        options.add_argument('--headless')
-        options.add_argument('--no-sandbox')
-        options.add_argument('--disable-dev-shm-usage')
-        options.add_argument('--disable-gpu')
-        
-        # Inject randomized User-Agent and headers
-        ua = random.choice(USER_AGENTS)
-        options.add_argument(f'--user-agent={ua}')
-        options.add_argument('--lang=en-US')
-        
-        driver = uc.Chrome(options=options)
-        driver.execute_cdp_cmd('Network.enable', {})
-        driver.execute_cdp_cmd('Network.setExtraHTTPHeaders', {
-            'headers': {
-                'Accept-Language': 'en-US,en;q=0.9',
-                'Accept': 'text/html,application/xhtml+xml,application/xml'
-            }
-        })
-        driver.set_page_load_timeout(15)
-        driver.implicitly_wait(4)
-        
-        try:
-            # Append &qft=+filterui:aspect-wide to rigidly ask Bing for landscape images
-            search_url = f"https://www.bing.com/images/search?q={quote(engineered_query)}&qft=+filterui:aspect-wide"
-            driver.get(search_url)
-            time.sleep(random.uniform(2, 3))
-            
-            # Scroll to load images
-            for _ in range(3):
-                driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
-                time.sleep(1)
-            
-            # Extract image URLs
-            elements = driver.find_elements(By.CSS_SELECTOR, "a.iusc")
-            
-            for elem in elements:
+        from bs4 import BeautifulSoup
+        req_session = session or _create_session()
+        search_url = f"https://www.bing.com/images/search?q={quote(query)}&qft=+filterui:aspect-wide"
+        resp = req_session.get(search_url, timeout=10)
+        if resp.status_code == 200:
+            soup = BeautifulSoup(resp.text, "html.parser")
+            for elem in soup.select("a.iusc"):
                 if len(urls) >= count:
                     break
-                try:
-                    m_attr = elem.get_attribute('m')
-                    if m_attr:
-                        metadata = json.loads(m_attr)
-                        url = metadata.get('murl') or metadata.get('turl')
-                        if url and is_technical_domain(url) and url not in urls:
-                            urls.append(url)
-                except Exception:
-                    try:
-                        driver.execute_script("window.stop();")
-                    except Exception:
-                        pass
+                m_attr = elem.get("m")
+                if not m_attr:
                     continue
-        finally:
-            driver.quit()
+                try:
+                    metadata = json.loads(m_attr)
+                    u = metadata.get("murl") or metadata.get("turl")
+                    if u and is_technical_domain(u) and u not in urls:
+                        urls.append(u)
+                except Exception:
+                    continue
     except Exception as e:
-        logger.warning(f"[Image] Bing scrape failed for '{query}': {e}")
-    
+        logger.warning(f"[Image] Bing HTTP fetch failed for '{query}': {e}")
     return urls
 
 
@@ -1022,84 +937,19 @@ def prioritize_urls(urls: List[str]) -> List[str]:
 
 
 def _scrape_google_api(query: str, count: int = 5, session: requests.Session = None) -> List[str]:
-    """Scrape image URLs from Google Images using Selenium."""
+    """Fallback image URL search via SearXNG / Playwright Chromium (no Selenium)."""
     query = preprocess_search_query(query)
-    wait_time = random.uniform(8, 12)
-    logger.info(f"[Image] Respecting rate limit, sleeping for {wait_time:.2f} seconds before Google call for: '{query}'")
-    time.sleep(wait_time)
-    urls = []
-    engineered_query = query
-    logger.info(f"[Image] Searching Google query: '{engineered_query}'")
-    
+    urls: List[str] = []
     try:
-        import undetected_chromedriver as uc
-        from selenium.webdriver.common.by import By
-        
-        options = uc.ChromeOptions()
-        options.add_argument('--headless')
-        options.add_argument('--no-sandbox')
-        options.add_argument('--disable-dev-shm-usage')
-        options.add_argument('--disable-gpu')
-        
-        # Inject randomized User-Agent and headers
-        ua = random.choice(USER_AGENTS)
-        options.add_argument(f'--user-agent={ua}')
-        options.add_argument('--lang=en-US')
-        
-        driver = uc.Chrome(options=options)
-        driver.execute_cdp_cmd('Network.enable', {})
-        driver.execute_cdp_cmd('Network.setExtraHTTPHeaders', {
-            'headers': {
-                'Accept-Language': 'en-US,en;q=0.9',
-                'Accept': 'text/html,application/xhtml+xml,application/xml'
-            }
-        })
-        driver.set_page_load_timeout(15)
-        driver.implicitly_wait(4)
-        
-        try:
-            search_url = f"https://www.google.com/search?q={quote(engineered_query)}&tbm=isch"
-            try:
-                driver.get(search_url)
-            except Exception as e:
-                logger.warning(f"[Image] Google page load timeout or issue (continuing anyway): {e}")
-                try:
-                    driver.execute_script("window.stop();")
-                except Exception:
-                    pass
-            time.sleep(random.uniform(2, 3))
-            
-            for _ in range(2):
-                driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
-                time.sleep(1)
-            
-            elements = driver.find_elements(By.CSS_SELECTOR, "img")
-            for elem in elements:
-                if len(urls) >= count:
-                    break
-                try:
-                    src = elem.get_attribute('src') or elem.get_attribute('data-src')
-                    if src and src.startswith('http') and 'google' not in src:
-                        if is_technical_domain(src) and src not in urls:
-                            urls.append(src)
-                except Exception:
-                    continue
-                    
-            if len(urls) < count:
-                elements = driver.find_elements(By.CSS_SELECTOR, "a img")
-                for elem in elements:
-                    if len(urls) >= count:
-                        break
-                    try:
-                        src = elem.get_attribute('src') or elem.get_attribute('data-src')
-                        if src and src.startswith('http') and is_technical_domain(src) and src not in urls:
-                            urls.append(src)
-                    except Exception:
-                        continue
-        finally:
-            driver.quit()
+        from src.search_engine import search_images
+        for r in search_images(query, max_results=count * 2):
+            u = r.get("image")
+            if u and is_technical_domain(u) and u not in urls:
+                urls.append(u)
+            if len(urls) >= count:
+                break
     except Exception as e:
-        logger.warning(f"[Image] Google scrape failed for '{query}': {e}")
+        logger.warning(f"[Image] Search engine fallback failed for '{query}': {e}")
     return urls
 
 
@@ -1608,22 +1458,13 @@ def scrape_images_for_video(
     
     candidates = []
     try:
-        try:
-            from ddgs import DDGS
-        except ImportError:
-            from duckduckgo_search import DDGS
-        with DDGS() as ddgs:
-            results = list(ddgs.images(topic_query, region="wt-wt", safesearch="off", max_results=20))
-            candidates = results
+        from src.search_engine import search_images
+        candidates = search_images(topic_query, max_results=20)
     except Exception as e:
-        logger.warning(f"[DUCKDUCKGO_SEARCH] DDG failed for Phase 1: {e}")
+        logger.warning(f"[SEARXNG_SEARCH] SearXNG failed for Phase 1: {e}")
 
     if not candidates:
-        logger.info("[Image] DDG failed. Triggering Selenium Google Images...")
-        google_urls = _scrape_google_api(topic_query, count=10, session=session)
-        candidates = [{'image': u} for u in google_urls]
-    if not candidates:
-        logger.info("[Image] Google failed. Triggering Selenium Bing Images...")
+        logger.info("[Image] SearXNG returned empty. Triggering Bing HTTP Images...")
         bing_urls = _scrape_bing_api(topic_query, count=10, session=session)
         candidates = [{'image': u} for u in bing_urls]
 
@@ -1721,18 +1562,11 @@ def scrape_images_for_video(
             logger.info(f"[Image] Phase 2: Scraping image for sentence {sent_idx} with query: '{q}'")
             sentence_candidates = []
             try:
-                try:
-                    from ddgs import DDGS
-                except ImportError:
-                    from duckduckgo_search import DDGS
-                with DDGS() as ddgs:
-                    sentence_results = list(ddgs.images(q, region="wt-wt", safesearch="off", max_results=10))
-                    sentence_candidates = sentence_results
+                from src.search_engine import search_images
+                sentence_candidates = search_images(q, max_results=10)
             except Exception as e:
-                logger.warning(f"[DUCKDUCKGO_SEARCH] DDG failed for sentence query '{q}': {e}")
-                
-            if not sentence_candidates:
-                sentence_candidates = [{'image': u} for u in _scrape_google_api(q, count=5, session=session)]
+                logger.warning(f"[SEARXNG_SEARCH] SearXNG failed for sentence query '{q}': {e}")
+
             if not sentence_candidates:
                 sentence_candidates = [{'image': u} for u in _scrape_bing_api(q, count=5, session=session)]
                 

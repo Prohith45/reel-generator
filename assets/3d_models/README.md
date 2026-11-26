@@ -8,9 +8,11 @@ Place local 3D CAD models here to render custom engineering explainers via the `
 - `.stl` (Stereolithography 3D CAD mesh)
 
 ### Usage
-Run the reel orchestrator with `--model`:
-```powershell
-.\venv\Scripts\python.exe orchestrate.py --topic "How a Jet Engine Turbine Works" --visuals blender_3d --model turbine.glb --tts kokoro --upload none
+Run Pipeline 2 Style B with `./reel` or `orchestrate.py`:
+```zsh
+./reel p2 --style b --topic "How a Jet Engine Turbine Works" --model assets/3d_models/turbine.glb --duration 15 --upload none
+# Or via orchestrator:
+./venv/bin/python orchestrate.py --topic "How a Jet Engine Turbine Works" --visuals blender_3d --model turbine.glb --tts kokoro --upload none
 ```
 
 If `--model` is omitted, the router automatically checks this directory for filenames matching topic keywords (e.g. `jet_engine.glb`, `piston.obj`, `motor.stl`).

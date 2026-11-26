@@ -404,12 +404,11 @@ def get_overlay_choice() -> Optional[str]:
 def setup_voice_and_language(config: dict, is_series: bool = False):
     options = [
         "Kokoro TTS (Premium Educational & International - Default)",
-        "Supertonic (English and other international languages)",
-        "Indic Parler-TTS (Local Indian languages on GPU)",
-        "Gnani AI Cloud TTS (Indian Regional Languages Cloud API)"
+        "Gnani AI Cloud TTS (Telugu & Indian Regional API - Default for Telugu)",
+        "Indic Parler-TTS (Local Isolated Telugu/Regional TTS)",
     ]
     
-    engine_idx = get_choice("Select TTS Engine (1-4)", options, allow_default=1)
+    engine_idx = get_choice("Select TTS Engine (1-3)", options, allow_default=1)
     
     speaker_id = 0
     selected_lang_code = "en"
@@ -431,7 +430,6 @@ def setup_voice_and_language(config: dict, is_series: bool = False):
         # Kokoro TTS Setup
         config["voice"]["language"] = "en"
         config["voice"]["english"]["engine"] = "kokoro"
-        config["voice"]["telugu"]["engine"] = "kokoro"
         
         # STEP A: Voice Selection
         print("\n  [KOKORO TTS CONFIGURATION]")
@@ -520,114 +518,7 @@ def setup_voice_and_language(config: dict, is_series: bool = False):
         speaker_id = 0
  
     elif engine_idx == 2:
-        # Supertonic Detailed Setup
-        config["voice"]["language"] = "en"
-        config["voice"]["english"]["engine"] = "supertonic"
-        config["voice"]["telugu"]["engine"] = "supertonic"
-        
-        print("\n  [SUPERTONIC CONFIGURATION]")
-        print("  STEP A: Voice Identity Selection")
-        supertonic_voices = [
-            ("M1.json", "Male Style 1 (Default Professional)"),
-            ("M2.json", "Male Style 2 (Deep/Energetic)"),
-            ("M3.json", "Male Style 3 (Casual Narrator)"),
-            ("M4.json", "Male Style 4 (Smooth/Warm)"),
-            ("M5.json", "Male Style 5 (Alternative)"),
-            ("F1.json", "Female Style 1 (Clear Professional)"),
-            ("F2.json", "Female Style 2 (Casual/Friendly)"),
-            ("F3.json", "Female Style 3 (Soft Narrator)"),
-            ("F4.json", "Female Style 4 (Bright/Upbeat)"),
-            ("F5.json", "Female Style 5 (Alternative)"),
-        ]
-        voice_choice = get_choice("Select a voice", supertonic_voices, allow_default=1)
-        config["voice"]["english"]["supertonic_voice"] = supertonic_voices[voice_choice - 1][0]
-        
-        print("\n  STEP B: Vibe/Emotion Characteristics")
-        supertonic_vibes = [
-            ("professional", "Professional / Corporate"),
-            ("funny_comedic", "Funny / Comedic"),
-            ("dramatic", "Dramatic / Storytelling"),
-            ("sarcastic", "Sarcastic / Low Energy"),
-            ("neutral", "Standard / Flat")
-        ]
-        vibe_choice = get_choice("Select a vibe", supertonic_vibes, allow_default=1)
-        config["voice"]["english"]["supertonic_vibe"] = supertonic_vibes[vibe_choice - 1][0]
-        
-        print("\n  STEP C: Supertonic Language Selection")
-        supertonic_langs = [
-            "en", "hi", "ko", "ja", "ar", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", 
-            "hr", "hu", "id", "it", "lt", "lv", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "tr", "uk", "vi"
-        ]
-        print("  Available languages: " + ", ".join(supertonic_langs))
-        while True:
-            lang_choice = input("  Select a language code (default: en): ").strip().lower()
-            if not lang_choice:
-                config["voice"]["english"]["supertonic_lang"] = "en"
-                selected_lang_code = "en"
-                break
-            if lang_choice in supertonic_langs:
-                config["voice"]["english"]["supertonic_lang"] = lang_choice
-                selected_lang_code = lang_choice
-                break
-            print("  Invalid language code. Please try again.")
- 
-    elif engine_idx == 3:
-        # Indic TTS Setup
-        # STEP A: Language Selection
-        print("\n  STEP A: Language Selection")
-        indic_langs_map = {
-            "Telugu (తెలుగు)": "te",
-            "Hindi (हिन्दी)": "hi",
-            "English": "en",
-            "Bengali (বাংলা)": "bn",
-            "Kannada (ಕನ್ನಡ)": "kn",
-            "Tamil (தமிழ்)": "ta"
-        }
-        indic_langs_options = list(indic_langs_map.keys())
-        lang_choice = get_choice("Select language (1-6)", indic_langs_options, allow_default=1)
-        selected_lang_name = indic_langs_options[lang_choice - 1]
-        selected_lang_code = indic_langs_map[selected_lang_name]
-        
-        # STEP B: Speaker Selection
-        print(f"\n  STEP B: Speaker Selection FOR {selected_lang_code.upper()}")
-        supported_speakers = {
-            'te': ['Prakash (Male - Recommended)', 'Lalitha (Female - Recommended)', 'Kiran (Male)'],
-            'hi': ['Rohit (Male)', 'Divya (Female)'],
-            'en': ['Thoma', 'Mary'],
-            'bn': ['Arjun', 'Aditi'],
-            'kn': ['Suresh', 'Anu'],
-            'ta': ['Jaya']
-        }
-        speakers_options = supported_speakers.get(selected_lang_code, ['Prakash (Male - Recommended)', 'Lalitha (Female - Recommended)'])
-        speaker_choice = get_choice("Select speaker", speakers_options, allow_default=1)
-        selected_speaker = speakers_options[speaker_choice - 1].split()[0]
-        
-        # STEP C: Vibe Profile Selection
-        print("\n  STEP C: Vibe Profile Selection")
-        vibe_options = [
-            ("1", "Professional Lecturer"),
-            ("2", "Energetic/Expressive"),
-            ("3", "Calm Narrator")
-        ]
-        vibe_choice = get_choice("Select vibe (1-3)", vibe_options, allow_default=1)
-        selected_vibe = vibe_options[vibe_choice - 1][0]
-        
-        # Populate config
-        config["voice"]["language"] = selected_lang_code
-        config["voice"]["engine"] = "indic"
-        config["voice"].setdefault("telugu", {})["engine"] = "indic"
-        config["voice"].setdefault("english", {})["engine"] = "indic"
-        config["voice"]["indic"] = {
-            "language": "Telugu" if selected_lang_code == "te" else selected_lang_name,
-            "lang_code": selected_lang_code,
-            "speaker": selected_speaker,
-            "vibe": selected_vibe,
-            "engine": "indic"
-        }
-        speaker_id = 0
-
-    elif engine_idx == 4:
-        # Gnani AI Cloud TTS
+        # Gnani AI Cloud TTS (API)
         print("\n  [GNANI AI CLOUD TTS CONFIGURATION]")
         print("  STEP A: Regional Language Selection")
         gnani_langs = [
@@ -649,13 +540,62 @@ def setup_voice_and_language(config: dict, is_series: bool = False):
         selected_speaker = gnani_voices[gnani_voice_idx - 1][0]
 
         config["voice"]["language"] = selected_lang_code
-        config["voice"]["engine"] = "gnani"
-        config["voice"].setdefault("telugu", {})["engine"] = "gnani"
-        config["voice"].setdefault("english", {})["engine"] = "gnani"
+        config["voice"]["engine"] = "api"
+        config["voice"].setdefault("telugu", {})["engine"] = "api"
         config["voice"]["gnani"] = {
             "lang_code": f"{selected_lang_code}-IN",
             "speaker": selected_speaker,
             "sample_rate": 24000,
+        }
+        speaker_id = 0
+
+    elif engine_idx == 3:
+        # Indic TTS Setup (Isolated local worker)
+        print("\n  STEP A: Language Selection")
+        indic_langs_map = {
+            "Telugu (తెలుగు)": "te",
+            "Hindi (हिन्दी)": "hi",
+            "English": "en",
+            "Bengali (বাংলা)": "bn",
+            "Kannada (ಕನ್ನಡ)": "kn",
+            "Tamil (தமிழ்)": "ta"
+        }
+        indic_langs_options = list(indic_langs_map.keys())
+        lang_choice = get_choice("Select language (1-6)", indic_langs_options, allow_default=1)
+        selected_lang_name = indic_langs_options[lang_choice - 1]
+        selected_lang_code = indic_langs_map[selected_lang_name]
+        
+        print(f"\n  STEP B: Speaker Selection FOR {selected_lang_code.upper()}")
+        supported_speakers = {
+            'te': ['Prakash (Male - Recommended)', 'Lalitha (Female - Recommended)', 'Kiran (Male)'],
+            'hi': ['Rohit (Male)', 'Divya (Female)'],
+            'en': ['Thoma', 'Mary'],
+            'bn': ['Arjun', 'Aditi'],
+            'kn': ['Suresh', 'Anu'],
+            'ta': ['Jaya']
+        }
+        speakers_options = supported_speakers.get(selected_lang_code, ['Prakash (Male - Recommended)', 'Lalitha (Female - Recommended)'])
+        speaker_choice = get_choice("Select speaker", speakers_options, allow_default=1)
+        selected_speaker = speakers_options[speaker_choice - 1].split()[0]
+        
+        print("\n  STEP C: Vibe Profile Selection")
+        vibe_options = [
+            ("1", "Professional Lecturer"),
+            ("2", "Energetic/Expressive"),
+            ("3", "Calm Narrator")
+        ]
+        vibe_choice = get_choice("Select vibe (1-3)", vibe_options, allow_default=1)
+        selected_vibe = vibe_options[vibe_choice - 1][0]
+        
+        config["voice"]["language"] = selected_lang_code
+        config["voice"]["engine"] = "local"
+        config["voice"].setdefault("telugu", {})["engine"] = "local"
+        config["voice"]["indic"] = {
+            "language": "Telugu" if selected_lang_code == "te" else selected_lang_name,
+            "lang_code": selected_lang_code,
+            "speaker": selected_speaker,
+            "vibe": selected_vibe,
+            "engine": "local"
         }
         speaker_id = 0
 
@@ -748,8 +688,14 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
         config.setdefault("subtitles", {})["entrance_animation"] = subtitle_style
         
         # Voice & Language Setup
-        tts_engine = getattr(cli_args, "tts", None) or "kokoro"
+        from src.tts import resolve_tts_engine
         selected_lang_code = getattr(cli_args, "language", None) or getattr(cli_args, "lang", None) or "en"
+        try:
+            tts_engine = resolve_tts_engine(selected_lang_code, getattr(cli_args, "tts", None))
+        except ValueError as ve:
+            print_error(str(ve))
+            sys.exit(1)
+
         cli_speaker = getattr(cli_args, "speaker", None) or getattr(cli_args, "voice_id", None)
         script_source = "auto"
         speaker_id = 0
@@ -757,28 +703,35 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
         config.setdefault("voice", {})
         config["voice"]["language"] = selected_lang_code
         if tts_engine == "kokoro":
+            kokoro_lang_map = {
+                "en": ("a", "am_adam"),
+                "en-us": ("a", "am_adam"),
+                "en-gb": ("b", "bm_george"),
+                "es": ("e", "ef_dora"),
+                "fr": ("f", "ff_siwis"),
+                "it": ("i", "if_sara"),
+                "ja": ("j", "jf_alpha"),
+                "zh": ("z", "zf_xiaobei"),
+                "pt": ("p", "pf_dora"),
+                "pt-br": ("p", "pf_dora"),
+                "hi": ("h", "hf_alpha"),
+            }
+            k_lang_code, k_default_voice = kokoro_lang_map.get(selected_lang_code.lower(), ("a", "am_adam"))
             config["voice"].setdefault("english", {})["engine"] = "kokoro"
-            config["voice"].setdefault("telugu", {})["engine"] = "kokoro"
-            voice_id = cli_speaker or "am_adam"
+            voice_id = cli_speaker or k_default_voice
             config["voice"].setdefault("kokoro", {})["voice_id"] = voice_id
-            config["voice"]["kokoro"]["lang_code"] = "a"
-        elif tts_engine == "supertonic":
-            config["voice"].setdefault("english", {})["engine"] = "supertonic"
-            config["voice"].setdefault("telugu", {})["engine"] = "supertonic"
-            config["voice"].setdefault("supertonic", {})["voice"] = cli_speaker or "M1.json"
-        elif tts_engine == "indic":
-            config["voice"].setdefault("english", {})["engine"] = "indic"
-            config["voice"].setdefault("telugu", {})["engine"] = "indic"
+            config["voice"]["kokoro"]["lang_code"] = k_lang_code
+        elif tts_engine == "local":
+            config["voice"].setdefault("telugu", {})["engine"] = "local"
             indic_speaker = cli_speaker or ("Prakash" if selected_lang_code == "te" else "Rohit")
-            config["voice"].setdefault("indic", {})["engine"] = "indic"
-            config["voice"]["indic"]["language"] = "Telugu" if selected_lang_code == "te" else "English"
+            config["voice"].setdefault("indic", {})["engine"] = "local"
+            config["voice"]["indic"]["language"] = "Telugu" if selected_lang_code == "te" else selected_lang_code
             config["voice"]["indic"]["speaker"] = indic_speaker
             config["voice"]["indic"]["vibe"] = "1"
-        elif tts_engine == "gnani":
-            config["voice"].setdefault("english", {})["engine"] = "gnani"
-            config["voice"].setdefault("telugu", {})["engine"] = "gnani"
-            config["voice"].setdefault("gnani", {})["engine"] = "gnani"
-            config["voice"]["gnani"]["speaker"] = cli_speaker or "male"
+        elif tts_engine == "api":
+            config["voice"].setdefault("telugu", {})["engine"] = "api"
+            config["voice"].setdefault("gnani", {})["engine"] = "api"
+            config["voice"]["gnani"]["speaker"] = cli_speaker or "Prakash"
             config["voice"]["gnani"]["lang_code"] = f"{selected_lang_code}-IN"
             
         # Overlay Resolution
@@ -966,15 +919,20 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
     temp_dir.mkdir(parents=True, exist_ok=True)
     
     # ── STEP 1: Generate English Script ──
-    print_info("Step 1/5: Generating English base script (for images & subtitles)...")
-    script_text = generate_script(
-        topic=topic,
-        content_type=content_type,
-        duration=duration,
-        audience=audience,
-        language="en", 
-        config=config,
-    )
+    cli_script_file = getattr(cli_args, "script_file", None) if cli_args else None
+    if cli_script_file and os.path.exists(cli_script_file):
+        print_info(f"Step 1/5: Loading script from file: {cli_script_file}")
+        script_text = Path(cli_script_file).read_text(encoding="utf-8").strip()
+    else:
+        print_info("Step 1/5: Generating English base script (for images & subtitles)...")
+        script_text = generate_script(
+            topic=topic,
+            content_type=content_type,
+            duration=duration,
+            audience=audience,
+            language="en", 
+            config=config,
+        )
     
     if not script_text:
         print_error("Script generation failed!")
@@ -1012,7 +970,8 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
     # ── STEP 2: Generate Voice ──
     print_info("Step 2/5: Synthesizing voiceover...")
     target_language = config["voice"]["language"]
-    lang_key = "english" if target_language == "en" else "telugu"
+    from src.tts import INDIC_REGIONAL_LANGS
+    lang_key = "telugu" if str(target_language).lower() in INDIC_REGIONAL_LANGS else "english"
     engine_name = config.get("voice", {}).get(lang_key, {}).get("engine", config.get("voice", {}).get("engine", "unknown"))
     
     # Save audio with descriptive name to persistent outputs/audio/
@@ -1073,6 +1032,10 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
     
     # ── STEP 5: Compose Video ──
     print_info("Step 5/5: Composing video...")
+    if selected_lang_code.lower() == "te":
+        config.setdefault("subtitles", {})["enabled"] = False
+        config["subtitles"]["language"] = "te"
+        print_info("Telugu voice-only mode: subtitle generation & burning disabled.")
     output_filename = f"{safe_topic}_{selected_lang_code}_{engine_name}_{timestamp}.mp4"
     output_path = str(output_dir / output_filename)
     
@@ -1084,7 +1047,7 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
         output_path=output_path,
         config=config,
         animation_style=animation_style,
-        language="en",
+        language=selected_lang_code,
         overlay_path=overlay_path,
         topic=topic,
     )
@@ -1229,8 +1192,9 @@ def generate_series(config: dict, cli_args: Optional[argparse.Namespace] = None)
         temp_dir.mkdir(parents=True, exist_ok=True)
         
         target_language = config["voice"]["language"]
-        lang_key = "english" if target_language == "en" else "telugu"
-        engine_name = config.get("voice", {}).get(lang_key, {}).get("engine", "unknown")
+        from src.tts import INDIC_REGIONAL_LANGS
+        lang_key = "telugu" if str(target_language).lower() in INDIC_REGIONAL_LANGS else "english"
+        engine_name = config.get("voice", {}).get(lang_key, {}).get("engine", config.get("voice", {}).get("engine", "unknown"))
         
         # ── STEP 1.5: Prepare Voice Text & Aligned Sentences ──
         ep_english_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', ep_script.strip()) if s.strip()]
@@ -1294,6 +1258,9 @@ def generate_series(config: dict, cli_args: Optional[argparse.Namespace] = None)
             image_map = scrape_images_for_video(search_queries=search_queries, output_dir=images_dir, config=config, target_images=target_images)
         
         # ── STEP 5: Compose ──
+        if selected_lang_code.lower() == "te":
+            config.setdefault("subtitles", {})["enabled"] = False
+            config["subtitles"]["language"] = "te"
         output_filename = f"{safe_topic}_EP{ep_num:02d}_{selected_lang_code}_{engine_name}_{timestamp}.mp4"
         output_path = str(output_dir / output_filename)
         
@@ -1309,7 +1276,7 @@ def generate_series(config: dict, cli_args: Optional[argparse.Namespace] = None)
             output_path=output_path,
             config=config,
             animation_style=ep_style,
-            language="en",
+            language=selected_lang_code,
             overlay_path=overlay_path,
             topic=ep_title,
         )
@@ -1378,9 +1345,9 @@ def main():
     parser.add_argument(
         "--tts",
         type=str,
-        default="kokoro",
-        choices=["kokoro", "supertonic", "indic", "gnani"],
-        help="TTS engine (default: kokoro)",
+        default=None,
+        choices=["api", "local", "kokoro"],
+        help="TTS engine: kokoro (non-Telugu default), api (Gnani default for te), local (Indic TTS for te)",
     )
     parser.add_argument(
         "--speaker",
@@ -1431,6 +1398,12 @@ def main():
         dest="model",
         default=None,
         help="Optional 3D CAD model file from assets/3d_models/ or path (.glb, .gltf, .obj, .stl)",
+    )
+    parser.add_argument(
+        "--script-file",
+        dest="script_file",
+        default=None,
+        help="Optional path to pre-written script text file (bypasses LLM generation)",
     )
     parser.add_argument(
         "--non-interactive",

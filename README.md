@@ -1,264 +1,214 @@
 <div align="center">
 
-# 🎬 AI REEL GENERATOR
-### *Autonomous End-to-End Short-Form Video Production Studio*
+# AI Reel Generator (Ubuntu 26.04 Linux Studio)
 
-[![Python Version](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![CUDA Acceleration](https://img.shields.io/badge/CUDA-12.1%20Accelerated-76B900?style=for-the-badge&logo=nvidia&logoColor=white)](https://developer.nvidia.com/cuda-toolkit)
-[![Dual LLM](https://img.shields.io/badge/LLM-Gemini%20Flash%20%7C%20GGUF-00E5FF?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
-[![Neural Voice](https://img.shields.io/badge/TTS-Kokoro%2082M%20%26%20Supertonic-A855F7?style=for-the-badge&logo=soundcharts&logoColor=white)](https://huggingface.co/hexgrad/Kokoro-82M)
-[![Translation](https://img.shields.io/badge/NLLB--200-32%2B%20Languages-F59E0B?style=for-the-badge&logo=meta&logoColor=white)](https://huggingface.co/facebook/nllb-200-distilled-600M)
-[![License](https://img.shields.io/badge/License-MIT-00F59B?style=for-the-badge)](LICENSE)
+### Autonomous End-to-End 9:16 Vertical Video Production & Publishing Engine
 
-<br/>
+[![OS](https://img.shields.io/badge/OS-Ubuntu%2026.04%20Linux-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://ubuntu.com/)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![CUDA](https://img.shields.io/badge/PyTorch-2.11.0%2Bcu128-76B900?style=for-the-badge&logo=nvidia&logoColor=white)](https://developer.nvidia.com/cuda-toolkit)
+[![Search](https://img.shields.io/badge/Search-SearXNG%20Docker-3050FF?style=for-the-badge&logo=docker&logoColor=white)](docker/searxng/docker-compose.yml)
+[![Encoding](https://img.shields.io/badge/FFmpeg-h264__nvenc-007808?style=for-the-badge&logo=ffmpeg&logoColor=white)](src/video_engine.py)
 
-**Transform a single topic prompt into a viral, fully-edited 9:16 vertical reel — complete with AI scriptwriting, neural voice synthesis, B-roll scraping, synced karaoke subtitles, precision Oggy chroma-keying, and direct social publishing.**
-
-<br/>
-
----
-
-### 🎥 Watch the Launch Showcase
-
-[![AI Reel Generator Showcase](assets/demo/brag.jpg)](assets/demo/brag.mp4)
-
-> 💡 *Click the thumbnail above to play the full 1080p showcase video (`assets/demo/brag.mp4`)!*
-
----
+**Turn a topic prompt into a 1080x1920 vertical reel on Ubuntu Linux using Gemini / local GGUF scripting, CUDA-accelerated Kokoro TTS, local SearXNG search, HyperFrames or Blender 3D rendering, `earshot` procedural SFX, and YouTube/Instagram upload automation.**
 
 </div>
 
-<br/>
-
-## 🌟 The Superpowers
-
-<table>
-  <tr>
-    <td width="50%">
-      <h3>⚡ 100% Autonomous Pipeline</h3>
-      <p>Type <code>python main.py --topic "Quantum Computing"</code> and walk away. The engine scripts, narrates, gathers footage, keys overlays, burns subtitles, and renders a broadcast-ready 1080x1920 MP4 reel in under 60 seconds.</p>
-    </td>
-    <td width="50%">
-      <h3>🧠 Dual-Brain LLM Engine</h3>
-      <p>Seamlessly toggle between <b>Google Gemini 1.5 Flash</b> (cloud API with strict 130 WPM pacing and 5-attempt retry resilience) and <b>DeepSeek-R1 / Qwen 7B GGUF</b> (100% offline local inference via llama-cpp).</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <h3>🎙️ Studio-Grade Neural TTS</h3>
-      <p>Powered by <b>Kokoro 82M</b> and <b>Supertonic ONNX</b> for natural, lifelike voiceovers. Features automatic dynamic loudness normalization and a <b>2.0x vocal boost</b> to cut through mobile speakers without distortion.</p>
-    </td>
-    <td width="50%">
-      <h3>🌐 32+ Multilingual Support</h3>
-      <p>Local <b>Facebook NLLB-200</b> translation engine featuring a <b>Technical Term Shield</b> — protected engineering terms (e.g. <i>Voltage, Neural Network, GPU</i>) are preserved for natural, code-mixed regional speech.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <h3>🎬 3-Tier Waterfall B-Roll Scraper</h3>
-      <p>Intelligently harvests relevant MP4 video clips and diagrams via a strict 3-tier sequence: <b>Mixkit → Tenor → Pexels</b>, applying stop-word filtering and topic keyword verification with automatic fallback to technical diagrams.</p>
-    </td>
-    <td width="50%">
-      <h3>🐱 Precision RGB Euclidean Colorkey</h3>
-      <p>Mathematical chroma-keying in RGB Euclidean space (Hex <code>#2E9043</code>) with despill slate elimination. Key out Oggy or custom characters with zero color contamination on blue fur, black suits, or white shirts.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <h3>💬 Top-Anchored Dynamic Subtitles</h3>
-      <p>High-visibility karaoke captions positioned perfectly above content zones (anchored at <code>y=0.12</code>) with active word-by-word highlight colors to maximize viewer watch-time and retention.</p>
-    </td>
-    <td width="50%">
-      <h3>🚀 1-Click Social Publishing</h3>
-      <p>Built-in automation for <b>YouTube Shorts</b> (OAuth2 API with automated titles, tags, and category assignment) and <b>Instagram Reels</b> (direct session authentication with anti-bot throttling).</p>
-    </td>
-  </tr>
-</table>
-
-<br/>
-
-## 🏗️ Architecture Blueprint
-
-```mermaid
-flowchart TD
-    A["💡 User Topic / CLI Prompt"] --> B{"🧠 Script Engine"}
-    B -->|"Cloud Mode"| C["Google Gemini 1.5 Flash API"]
-    B -->|"Offline Mode"| D["DeepSeek / Qwen GGUF Model"]
-    
-    C & D --> E["📄 Spoken Voiceover Script (130 WPM)"]
-    
-    E --> F{"🌐 Language Router"}
-    F -->|"English"| G["Technical Term Shield"]
-    F -->|"Non-English (32+)"| H["Facebook NLLB-200 Engine"]
-    H --> G
-    
-    G --> I["🎙️ Neural Audio Synthesis"]
-    I -->|"Western / Global"| J["Kokoro 82M (GPU, 24kHz)"]
-    I -->|"Ultra-Fast Local"| K["Supertonic ONNX"]
-    I -->|"Indian Regional"| L["Indic TTS Engine"]
-    
-    J & K & L --> M["🔊 2.0x Loudness Normalizer (WAV)"]
-    
-    E --> N{"🎬 Visual Media Harvester"}
-    N -->|"Tier 1"| O["Mixkit HD Video Streams"]
-    N -->|"Tier 2"| P["Tenor Animated Loops"]
-    N -->|"Tier 3"| Q["Pexels Video Engine"]
-    N -->|"Fallback"| R["Static Technical Diagrams"]
-    
-    O & P & Q & R --> S["🎞️ MoviePy v2 Video Sequencer"]
-    M --> S
-    
-    T["🐱 Green Screen Overlay (Oggy)"] --> U["🎯 RGB Euclidean Colorkey (0x2E9043)"]
-    U --> S
-    
-    V["💬 Top Karaoke Subtitle Engine"] --> S
-    
-    S --> W["✨ Final Broadcast Reel (1080x1920 MP4)"]
-    
-    W --> X["🚀 Social Publishing Pipeline"]
-    X --> Y["▶️ YouTube Shorts API"]
-    X --> Z["📸 Instagram Reels Publisher"]
-```
-
-<br/>
-
-## 🚀 Quickstart Guide
-
-### ⚡ One-Click Automated Setup (Windows)
-
-If you have Python, Git, and Chrome installed, run the automated setup script from the root directory:
-
-```cmd
-setup.bat
-```
-
-This will automatically:
-1. Locate your Python interpreter and verify CUDA availability.
-2. Initialize and activate the isolated virtual environment (`venv`).
-3. Install all dependencies from `requirements.txt`.
-4. Preload the NLLB-200 translation and Kokoro TTS models.
-5. Launch the interactive CLI studio.
-
 ---
 
-### 🛠️ Manual Installation
+## 1. System Requirements & Ubuntu 26.04 Setup
 
-```powershell
-# 1. Clone repository
-git clone https://github.com/Prohith45/reel-generator.git
-cd reel-generator
+> [!IMPORTANT]
+> Always use `./venv/bin/python` (Python `3.12`) or the `./reel` wrapper. Do **not** run bare system `python` if it defaults to `3.14+`, and keep `tools/earshot/.venv` isolated from `./venv`.
 
-# 2. Create and activate Python 3.11 venv
-py -3.11 -m venv venv
-.\venv\Scripts\Activate.ps1
+### Hardware & OS Baseline
+- **OS:** Ubuntu 26.04 Linux (`zsh` / POSIX paths)
+- **GPU:** NVIDIA RTX 5050 Laptop GPU (CUDA `12.8` wheels via PyTorch `2.11.0+cu128`, system `/usr/bin/ffmpeg` with `h264_nvenc`)
+- **Docker:** Docker Engine + Docker Compose v2 (for local SearXNG)
 
-# 3. Install core dependencies with CUDA support
-python -m pip install --upgrade pip setuptools wheel
-pip install --prefer-binary -r requirements.txt
+### 1. System Packages
+```zsh
+sudo apt update && sudo apt install -y \
+  espeak-ng libsndfile1 fonts-liberation fonts-dejavu-core curl jq ffmpeg blender
+```
 
-# 4. Copy and configure your environment
-cp .env.example .env
+### 2. Python 3.12 Environments (`./venv` & `tools/earshot/.venv`)
+```zsh
+# Main virtual environment (Python 3.12 + PyTorch cu128)
+python3.12 -m venv venv
+./venv/bin/pip install --upgrade pip
+TMPDIR=/var/tmp ./venv/bin/pip install --no-cache-dir \
+  torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
+TMPDIR=/var/tmp ./venv/bin/pip install --no-cache-dir --prefer-binary -r requirements.txt
+./venv/bin/playwright install chromium
+sudo ./venv/bin/playwright install-deps chromium
+
+# Isolated earshot SFX environment (CPU torch)
+python3.12 -m venv tools/earshot/.venv
+./tools/earshot/.venv/bin/pip install --upgrade pip
+TMPDIR=/var/tmp ./tools/earshot/.venv/bin/pip install --no-cache-dir \
+  torch --index-url https://download.pytorch.org/whl/cpu
+TMPDIR=/var/tmp ./tools/earshot/.venv/bin/pip install --no-cache-dir -e tools/earshot
+
+# Isolated Indic-Parler-TTS environment (Python 3.12 CUDA, isolated from ./venv)
+python3.12 -m venv tools/indic_tts/.venv
+./tools/indic_tts/.venv/bin/pip install --upgrade pip
+TMPDIR=/var/tmp ./tools/indic_tts/.venv/bin/pip install --no-cache-dir \
+  torch torchaudio --index-url https://download.pytorch.org/whl/cu128
+TMPDIR=/var/tmp ./tools/indic_tts/.venv/bin/pip install --no-cache-dir soundfile accelerate git+https://github.com/huggingface/parler-tts.git
+```
+
+### 3. Global Node CLIs & Antigravity MCP
+```zsh
+npm install -g hyperframes agent-browser chrome-devtools-mcp@latest
+agent-browser install --with-deps
+```
+- **Ubuntu AppArmor note:** `agent-browser` and Chromium require `--no-sandbox` on Ubuntu 24.04+/26.04 when unprivileged user namespaces are restricted. Both [src/browser_engine.py](src/browser_engine.py) and HyperFrames render flags already pass `--no-sandbox` automatically.
+- **Antigravity CLI (`agy`):** `chrome-devtools` (`npx -y chrome-devtools-mcp@latest`) is registered in `~/.gemini/antigravity-cli/mcp_config.json` for live `projects/*/index.html` DOM inspection.
+
+### 4. Local SearXNG (Docker) & Environment Files
+```zsh
+# Copy templates (never overwrite an existing .env containing real keys)
+cp -n .env.example .env
+
+# Start local SearXNG on 127.0.0.1:8888 (JSON enabled, limiter disabled)
+sudo docker compose -f docker/searxng/docker-compose.yml up -d
+
+# Verify live JSON output
+curl -s "http://127.0.0.1:8888/search?q=stepper+motor&format=json" | jq '.results | length'
+```
+- `.env` expects `GEMINI_API_KEY`, `SEARXNG_URL=http://127.0.0.1:8888`, and optional social/API credentials (`PEXELS_API_KEY`, `TENOR_API_KEY`, `YOUTUBE_*`, `INSTAGRAM_*`, `GNANI_*`).
+- `.env.vlm` configures `REA_VLM_BASE_URL` and `REA_VLM_MODEL` for `rea-video` reference breakdowns.
+
+### 5. Rebuild Audio Caches & Run Doctor
+```zsh
+./venv/bin/python -c "from src.sfx_engine import ensure_sfx_cache; print(ensure_sfx_cache())"
+./venv/bin/python scripts/generate_tech_bed.py
+./reel doctor
 ```
 
 ---
 
-## 💻 Command-Line Usage
+## 2. Architecture & Linux Migration Summary
 
-### 🎯 Single Reel Generation (Headless / Non-Interactive)
+| Layer | Legacy Stack (Retired) | Current Stack (Ubuntu 26.04 Linux) |
+|---|---|---|
+| **Shell & CLI** | Legacy batch scripts & Windows venv wrappers | Zsh/POSIX + unified `./reel` wrapper (`src/cli.py` -> `./venv/bin/python`) |
+| **Web & Image Search** | Legacy scraped HTML search helpers | Local SearXNG Docker (`http://127.0.0.1:8888/search?format=json`) + Gemini Search Grounding fallback in [src/search_engine.py](src/search_engine.py) |
+| **Browser & Frame Fallback** | Legacy browser drivers & Direct3D backend | `agent-browser` CLI (`--args --no-sandbox`) + Playwright Chromium (`--use-angle=vulkan` / EGL fallback) in [src/browser_engine.py](src/browser_engine.py) & [src/hyperframes_engine.py](src/hyperframes_engine.py) |
+| **Subprocess Execution** | `subprocess.run(..., shell=True)` | `subprocess.run(cmd_list, shell=False)` across HyperFrames, Style A, Motion 2.5D, and project builders |
+| **Hardware Encoding** | Bundled `imageio-ffmpeg` binary | Runtime 1-frame `h264_nvenc` probe in [src/video_engine.py](src/video_engine.py) routing MoviePy & overlays to `/usr/bin/ffmpeg` |
+| **Audio & Fonts** | System-specific legacy font & script paths | `tools/earshot/.venv/bin/python`, `tools/indic_tts/.venv/bin/python`, `LiberationSans-Bold.ttf`, and `DejaVuSans-Bold.ttf` in [src/subtitle_engine.py](src/subtitle_engine.py) |
+| **3D CAD Path** | Platform-specific GUI install paths | `shutil.which("blender") or "/usr/bin/blender"` in [src/blender_3d_engine.py](src/blender_3d_engine.py) & [config.yaml](config.yaml) |
+| **TTS Engines** | Legacy ONNX/VITS voice backends | Kokoro 82M CUDA (`--tts kokoro`), Gnani Vachana Cloud API (`--tts api`), and isolated `tools/indic_tts/.venv` (`--tts local`) |
 
-Generate a complete reel with a single terminal command:
+See [docs/UBUNTU_MIGRATION.md](docs/UBUNTU_MIGRATION.md) for the complete migration changelog.
 
-```powershell
-python main.py --topic "Artificial General Intelligence" --duration 45 --llm api --tts kokoro --visuals hybrid --intro no
+---
+
+## 3. Pipelines & Verified Status Matrix
+
+| Component | Current Status | Notes |
+|---|---|---|
+| **SearXNG (`127.0.0.1:8888`)** | **Working** | Live JSON web & image search; Gemini Search Grounding fallback in `src/search_engine.py` |
+| **Pipeline 1 — EN/Universal (`./reel p1`)** | **Working** | Gemini script -> Kokoro CUDA (`24kHz`) -> SearXNG diagrams / B-roll -> RGB Euclidean colorkey -> `/usr/bin/ffmpeg` `h264_nvenc` |
+| **Pipeline 1 — Telugu (`--lang te`)** | **Working (`--tts api`)** | **Voice-only (zero subtitles drawn)**. Accepts ONLY `--tts api` (Gnani Vachana `timbre-v3.0`, default) or `--tts local` (`tools/indic_tts/.venv`, requires `HF_TOKEN`) |
+| **Pipeline 2 — Style A (`./reel build` / `./reel p2 --style a`)** | **Working** | HyperFrames 30fps canvas + `earshot` SFX + ducked `style_a_tech_bed.wav` + 3-layer kinetic captions + NVENC (`projects/style_a_smoke_test`) |
+| **Pipeline 2 — Style B (`./reel p2 --style b`)** | **Working** | Blender `5.0.1` headless EEVEE CAD cutaway assemblies (`src/blender_assemblies/`) + Kokoro + NVENC |
+| **YouTube Shorts Upload (`./reel upload`)** | **Working** | OAuth2 `youtube.upload` scope verified via `./reel verify-auth`; `--dry-run` verified |
+| **Instagram Reels Upload (`./reel upload`)** | **Working** | Instagrapi `config/session.json` verified via `get_timeline_feed()`; `--dry-run` verified |
+| **Scheduled Cron Automation** | **Optional** | `automation/run_pipeline.py` & `config/automation.yaml` ready; no Linux `crontab` entry installed by default |
+
+---
+
+## 4. `./reel` CLI Command Cheat Sheet
+
+All commands run from the repo root via [reel](reel) (`src/cli.py`):
+
+```zsh
+# 1. System & pipeline health check
+./reel doctor
+
+# 2. Verify YouTube & Instagram credentials (read-only, never posts)
+./reel verify-auth
+
+# 3. Pipeline 1 — English + Kokoro CUDA (no upload)
+./reel p1 --topic "How a diode works" --lang en --tts kokoro --duration 30 --visuals hybrid --upload none
+
+# 4. Pipeline 1 — Spanish or Hindi via Kokoro CUDA
+./reel p1 --topic "How a diode works" --lang es --tts kokoro --duration 30 --visuals hybrid --upload none
+./reel p1 --topic "How a diode works" --lang hi --tts kokoro --duration 30 --visuals hybrid --upload none
+
+# 5. Pipeline 1 — Telugu voice-only (no subtitles; default `--tts api` via Gnani or `--tts local` via isolated Indic TTS)
+./reel p1 --topic "How a diode works" --lang te --tts local --duration 30 --visuals hybrid --upload none
+./reel p1 --topic "How a diode works" --lang te --tts api --duration 30 --visuals hybrid --upload none
+
+# 6. Pipeline 1 — Use a pre-written script file (bypasses LLM call)
+./reel p1 --topic "How a diode works" --script-file my_script.txt --upload none
+
+# 7. Pipeline 2 Style A — Build existing HyperFrames project or run new 2.5D topic
+./reel build style_a_smoke_test --force
+./reel p2 --style a --topic "How DNS resolution works" --duration 20 --upload none
+
+# 8. Pipeline 2 Style B — Blender 5.0.1 3D CAD cutaway reel
+./reel p2 --style b --topic "How a stepper motor works" --duration 15 --samples 16 --upload none
+
+# 9. Upload automation (dry-run & live)
+./reel upload outputs/videos/example.mp4 --platform both --topic "How a diode works" --privacy private --dry-run
+./reel upload outputs/videos/example.mp4 --platform instagram --topic "How a diode works"
 ```
 
-### ⚡ Unified 3-Step Automation Pipeline
+> Legacy batch scripts remain untouched only for archival compatibility—always use `./reel` or `./venv/bin/python` on Ubuntu Linux.
 
-Generate, verify, and publish to social channels in one command:
+---
 
-```powershell
-python orchestrate.py --topic "How Black Holes Warp Time" --duration 50 --upload both
-```
-
-### 📋 CLI Flags & Parameters Reference
-
-| Flag | Options / Format | Default | Description |
-|---|---|---|---|
-| `--topic` | `string` | *Interactive* | The core topic or concept for the reel |
-| `--duration` | `30`, `45`, `60` | `45` | Target video length in seconds |
-| `--llm` | `api`, `local` | `api` | Script reasoning model (Gemini Cloud vs GGUF) |
-| `--tts` | `kokoro`, `supertonic`, `indic` | `kokoro` | Neural voice generation engine |
-| `--visuals` | `hybrid`, `images` | `hybrid` | Use B-roll videos + diagrams or diagrams only |
-| `--language` | `en`, `te`, `hi`, `es`, `fr`, ... | `en` | Spoken target language (32+ supported) |
-| `--intro` | `yes`, `no` | `no` | Include Oggy chalkboard intro sequence |
-| `--overlay` | `oggy1`, `oggy2`, `cat`, `none` | `oggy1` | Keyed character overlay video |
-| `--non-interactive` | `flag` | `false` | Bypass all CLI interactive menus |
-
-<br/>
-
-## 🔑 Environment Configuration (`.env`)
-
-Create a `.env` file in the repository root (see `.env.example`):
-
-```env
-# ==============================================================================
-# LLM Script Generation (Google Gemini Cloud API)
-# ==============================================================================
-GEMINI_API_KEY=your_gemini_api_key_here
-
-# ==============================================================================
-# Media Scraping API Keys (Optional - Free tiers available)
-# ==============================================================================
-PEXELS_API_KEY=your_pexels_api_key_here
-TENOR_API_KEY=your_tenor_api_key_here
-
-# ==============================================================================
-# Instagram Reels Publishing Credentials
-# ==============================================================================
-INSTAGRAM_USERNAME=your_instagram_handle
-INSTAGRAM_PASSWORD=your_instagram_password
-```
-
-> 🔒 **Security Guarantee**: All secrets, OAuth tokens (`token.json`), API keys, and session cookies are strictly excluded from Git tracking via `.gitignore`.
-
-<br/>
-
-## 📂 Project Structure
+## 5. Project Directory Map
 
 ```text
-reel-generator/
-├── main.py                     # Primary interactive & headless CLI orchestrator
-├── orchestrate.py              # 3-step automated generate-verify-upload pipeline
-├── config.yaml                 # Master configuration (video, overlays, tts, subtitles)
-├── requirements.txt            # Python dependencies with PyTorch CUDA bindings
-├── setup.bat                   # One-click Windows setup and launch script
+reel/
+├── reel                         # Executable Zsh entrypoint (./venv/bin/python -m src.cli)
+├── main.py                      # Pipeline 1 & interactive wizard entrypoint
+├── orchestrate.py               # 3-step generate -> validate -> upload runner
+├── config.yaml                  # Video, TTS, B-roll, overlay, Blender, and subtitle settings
+├── requirements.txt             # Python 3.12 + PyTorch cu128 dependencies
+├── youtube_uploader.py          # YouTube Data API v3 OAuth2 uploader
+├── instagram_uploader.py        # Instagrapi + Graph API uploader
+├── get_youtube_token.py         # Interactive Google OAuth2 refresh-token generator
 │
-├── src/                        # Core Engine Modules
-│   ├── script_engine.py        # Gemini API & GGUF script generator (130 WPM bounded)
-│   ├── tts.py                  # Kokoro 82M & Supertonic neural audio synthesis
-│   ├── translation.py          # NLLB-200 multilingual router & technical term shield
-│   ├── image_engine.py         # 3-tier waterfall B-roll scraper (Mixkit/Tenor/Pexels)
-│   ├── subtitle_engine.py      # Top-anchored dynamic karaoke subtitle generator
-│   └── video_engine.py         # MoviePy sequencer & RGB Euclidean colorkey filter
-│
-├── assets/                     # Media & Production Assets
-│   ├── demo/                   # Showcase launch video and poster thumbnail
-│   ├── green_screen/           # Chroma-key character video sources (Oggy, Cat)
-│   ├── oggy_video/             # Chalkboard intro video clip
-│   └── templates/              # Backgrounds and fallback diagrams
-│
-├── youtube_uploader.py         # YouTube Shorts OAuth2 uploader
-└── instagram_uploader.py       # Instagram Reels mobile session uploader
+├── docker/searxng/              # Local SearXNG Docker Compose & settings.yml (gitignored)
+├── src/
+│   ├── cli.py                   # Unified ./reel CLI subcommands
+│   ├── search_engine.py         # Local SearXNG JSON + Gemini Search Grounding fallback
+│   ├── browser_engine.py        # agent-browser + Playwright web proof & DOM inspection
+│   ├── script_engine.py         # Gemini API (130 WPM) & local GGUF script generator
+│   ├── translation.py           # NLLB-200 translator + PROTECTED_TERMS code-mix shield
+│   ├── tts.py                   # Kokoro (CUDA), Gnani Vachana API, and isolated Indic TTS routing
+│   ├── image_engine.py          # SearXNG image scoring, pHash dedup, 3-tier B-roll waterfall
+│   ├── sfx_engine.py            # Isolated tools/earshot/.venv SFX render & FFmpeg mixer
+│   ├── subtitle_engine.py       # Karaoke & 3-layer kinetic captions (Liberation/Noto Telugu)
+│   ├── style_a_studio.py        # Bespoke Style A HyperFrames project scaffolder & aligner
+│   ├── hyperframes_engine.py    # HyperFrames CLI + Playwright deterministic frame fallback
+│   ├── motion_25d_engine.py     # Dynamic 2.5D HyperFrames code-gen engine
+│   ├── blender_3d_engine.py     # Headless Blender 5.0+ EEVEE scene runner
+│   ├── blender_assemblies/      # Procedural CAD & data-stage bpy geometry modules
+│   ├── visual_resolver.py       # 3-tier visual asset resolver + dark-matte feathering
+│   └── video_engine.py          # MoviePy v2 compositor, NVENC probe, colorkey, intro concat
+├── projects/                    # Standalone Style A projects (style_a_smoke_test, qr_code_magic, cpu_ram_fetch)
+├── assets/                      # Green screens, intro video, music bed, sfx_cache, visual_library, 3d_models
+├── automation/                  # Scheduled pipeline, SQLite history DB, validator, publishers
+├── scripts/                     # Utility & verification scripts (generate_tech_bed.py, audit_staged.py, etc.)
+└── tools/
+    ├── earshot/                 # Isolated procedural SFX synthesizer (tools/earshot/.venv)
+    └── indic_tts/               # Isolated Indic-Parler-TTS worker (tools/indic_tts/.venv)
 ```
 
-<br/>
+---
 
-## 🛡️ License & Contributing
+## 6. Ubuntu Troubleshooting
 
-Distributed under the **MIT License**. See `LICENSE` for more information.
-
-Contributions, feature suggestions, and bug reports are warmly welcomed! Feel free to open an issue or submit a pull request.
-
-<div align="center">
-  <sub>Built with ❤️ for content creators, educators, and engineers.</sub>
-</div>
+- **`permission denied` on `/var/run/docker.sock`:** Add your user (`sudo usermod -aG docker $USER`) and start a new login shell, or run `sudo docker compose -f docker/searxng/docker-compose.yml up -d`.
+- **SearXNG connection refused (`127.0.0.1:8888`):** Verify the container is up (`sudo docker ps`). Ensure `docker/searxng/docker-compose.yml` includes `DAC_OVERRIDE` in `cap_add` and `./settings.yml:/etc/searxng/settings.yml:rw`.
+- **Wrong Python version (`3.14+` errors):** Always invoke `./reel ...` or `./venv/bin/python ...` explicitly instead of bare `python`.
+- **Chromium AppArmor crash (`No usable sandbox!`):** Pass `--args "--no-sandbox"` with `agent-browser` (already built into `src/browser_engine.py`).
+- **`imageio-ffmpeg` NVENC API `13.1` error:** Driver `595.x` supports NVENC `13.0`, not `13.1`. `is_nvenc_available()` in [src/video_engine.py](src/video_engine.py) automatically probes `h264_nvenc` at runtime and switches MoviePy to `/usr/bin/ffmpeg`.
+- **Telugu glyph boxes (`□`):** Ensure `fonts-noto-core` / Telugu Noto fonts exist (`/usr/share/fonts/truetype/noto/NotoSansTelugu-Bold.ttf`), which [src/subtitle_engine.py](src/subtitle_engine.py) auto-selects whenever `language == "te"` or Telugu Unicode characters are detected.

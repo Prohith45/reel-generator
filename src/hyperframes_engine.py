@@ -959,50 +959,108 @@ PHYSICAL WORKING PRINCIPLE ANIMATION RULES:
         )
 
 
-def _render_via_selenium_fallback(index_html_path: Path, output_mp4_path: str, duration: float, fps: int = 30) -> Optional[str]:
+def _render_via_playwright_fallback(
+    index_html_path: Path,
+    output_mp4_path: str,
+    duration: float,
+    fps: int = 30,
+) -> Optional[str]:
     """
-    Fallback headless Chromium + FFmpeg frame capturer if hyperframes CLI is unavailable.
+    Deterministic headless Chromium + FFmpeg frame capturer via Playwright.
+    Steps through window.__hf_seek(t) for every frame at 1080x1920 and pipes
+    raw PNG frames straight into FFmpeg (h264_nvenc if available, else libx264).
     """
     try:
-        from selenium import webdriver
-        from selenium.webdriver.chrome.options import Options
+        from playwright.sync_api import sync_playwright
         from imageio_ffmpeg import get_ffmpeg_exe
-        
-        ffmpeg_exe = get_ffmpeg_exe()
-        frames_dir = index_html_path.parent / "fallback_frames"
-        frames_dir.mkdir(parents=True, exist_ok=True)
+        from src.video_engine import is_nvenc_available
 
-        chrome_options = Options()
-        chrome_options.add_argument("--headless=new")
-        chrome_options.add_argument("--window-size=1080,1920")
-        chrome_options.add_argument("--hide-scrollbars")
-        chrome_options.add_argument("--force-device-scale-factor=1")
-        chrome_options.add_argument("--disable-gpu")
-        
-        driver = webdriver.Chrome(options=chrome_options)
-        driver.get(f"file:///{index_html_path.resolve().as_posix()}")
-
-        total_frames = int(round(duration * fps))
-        frame_interval = 1.0 / fps
-
-        logger.info(f"[HyperFrames Fallback] Capturing {total_frames} frames via headless Chrome...")
-        for i in range(total_frames):
-            frame_file = frames_dir / f"frame_{i:05d}.png"
-            driver.save_screenshot(str(frame_file))
-            time.sleep(frame_interval * 0.1)
-
-        driver.quit()
+        ffmpeg_exe = shutil.which("ffmpeg") or get_ffmpeg_exe()
+        use_nvenc = is_nvenc_available()
 
         cmd = [
             ffmpeg_exe, "-y",
+            "-f", "image2pipe",
+            "-vcodec", "png",
             "-framerate", str(fps),
-            "-i", str(frames_dir / "frame_%05d.png"),
-            "-c:v", "libx264",
-            "-pix_fmt", "yuv420p",
-            output_mp4_path
+            "-i", "-",
+            "-c:v", "h264_nvenc" if use_nvenc else "libx264",
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True)
-        shutil.rmtree(frames_dir, ignore_errors=True)
+        if use_nvenc:
+            cmd += ["-preset", "p4", "-rc", "vbr", "-cq", "23", "-b:v", "8000k"]
+        else:
+            cmd += ["-preset", "medium", "-crf", "18"]
+        cmd += ["-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output_mp4_path)]
+
+        total_frames = max(1, int(round(duration * fps)))
+        logger.info(
+            f"[HyperFrames Fallback] Capturing {total_frames} frames via Playwright Chromium "
+            f"(1080x1920 @ {fps}fps, encoder={'h264_nvenc' if use_nvenc else 'libx264'})..."
+        )
+
+        vulkan_args = [
+            "--use-gl=angle", "--use-angle=vulkan", "--enable-webgl",
+            "--disable-dev-shm-usage", "--no-sandbox",
+        ]
+        egl_args = [
+            "--use-gl=egl", "--enable-webgl", "--disable-dev-shm-usage", "--no-sandbox",
+        ]
+
+        proc = subprocess.Popen(
+            cmd,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            shell=False,
+        )
+
+        try:
+            with sync_playwright() as p:
+                try:
+                    browser = p.chromium.launch(headless=True, args=vulkan_args)
+                except Exception:
+                    browser = p.chromium.launch(headless=True, args=egl_args)
+
+                try:
+                    context = browser.new_context(
+                        viewport={"width": 1080, "height": 1920},
+                        device_scale_factor=1,
+                    )
+                    page = context.new_page()
+                    page.goto(index_html_path.resolve().as_uri(), wait_until="domcontentloaded", timeout=30000)
+                    try:
+                        page.wait_for_load_state("networkidle", timeout=5000)
+                    except Exception:
+                        pass
+                    try:
+                        page.evaluate("async () => { if (document.fonts) await document.fonts.ready; }")
+                    except Exception:
+                        pass
+                    # Freeze any auto rAF loop so __hf_seek(t) owns every frame deterministically
+                    page.evaluate("window.requestAnimationFrame = () => 0;")
+
+                    for i in range(total_frames):
+                        t = i / float(fps)
+                        page.evaluate(
+                            "(t) => { if (typeof window.__hf_seek === 'function') window.__hf_seek(t); }",
+                            t,
+                        )
+                        png_bytes = page.screenshot(type="png")
+                        if proc.stdin:
+                            proc.stdin.write(png_bytes)
+                finally:
+                    browser.close()
+        finally:
+            if proc.stdin:
+                try:
+                    proc.stdin.close()
+                except Exception:
+                    pass
+            _, stderr_bytes = proc.communicate(timeout=120)
+
+        if proc.returncode != 0:
+            logger.error(f"[HyperFrames Fallback] FFmpeg failed ({proc.returncode}): {stderr_bytes.decode(errors='replace')[-400:]}")
+            return None
 
         if Path(output_mp4_path).exists() and Path(output_mp4_path).stat().st_size > 0:
             logger.info(f"[HyperFrames Fallback] Successfully rendered {output_mp4_path}")
@@ -1010,7 +1068,7 @@ def _render_via_selenium_fallback(index_html_path: Path, output_mp4_path: str, d
         return None
 
     except Exception as e:
-        logger.error(f"[HyperFrames Fallback] Chromium fallback failed: {e}")
+        logger.error(f"[HyperFrames Fallback] Playwright fallback failed: {e}")
         return None
 
 
@@ -1022,7 +1080,7 @@ def render_hyperframes_clip(
 ) -> Optional[str]:
     """
     Render a standalone HTML document to an MP4 video clip using HyperFrames CLI.
-    Falls back to Selenium + FFmpeg if HyperFrames CLI encounters an unrecoverable failure.
+    Falls back to Playwright + FFmpeg if HyperFrames CLI encounters an unrecoverable failure.
 
     Args:
         html_content: Complete HTML document string
@@ -1047,23 +1105,25 @@ def render_hyperframes_clip(
     logger.info(f"[HyperFrames] Rendering clip ({duration:.2f}s @ {fps}fps) -> {out_path.name}...")
     t0 = time.time()
 
-    # Configure GPU acceleration and memory limits for Chromium & HyperFrames workers
+    # Configure Linux Chromium GPU flags and HyperFrames workers
     render_env = os.environ.copy()
     render_env["HF_WORKERS"] = "2"
-    render_env["PUPPETEER_ARGS"] = "--use-gl=angle --use-angle=d3d11 --enable-webgl --disable-dev-shm-usage"
-    render_env["CHROMIUM_FLAGS"] = "--use-gl=angle --use-angle=d3d11 --enable-webgl --disable-dev-shm-usage"
+    render_env["PUPPETEER_ARGS"] = "--use-gl=angle --use-angle=vulkan --enable-webgl --disable-dev-shm-usage --no-sandbox"
+    render_env["CHROMIUM_FLAGS"] = "--use-gl=angle --use-angle=vulkan --enable-webgl --disable-dev-shm-usage --no-sandbox"
 
+    hf_bin = shutil.which("hyperframes") or "hyperframes"
+    npx_bin = shutil.which("npx") or "npx"
     commands_to_try = [
-        ["hyperframes", "render", str(comp_dir), "-o", str(out_path), "--fps", str(fps), "--workers", "2", "--browser-gpu", "--gpu"],
-        ["npx", "hyperframes", "render", str(comp_dir), "-o", str(out_path), "--fps", str(fps), "--workers", "2", "--browser-gpu", "--gpu"],
-        ["hyperframes", "render", str(comp_dir), "-o", str(out_path), "--fps", str(fps)],
+        [hf_bin, "render", str(comp_dir), "-o", str(out_path), "--fps", str(fps), "--workers", "2", "--browser-gpu", "--gpu"],
+        [npx_bin, "hyperframes", "render", str(comp_dir), "-o", str(out_path), "--fps", str(fps), "--workers", "2", "--browser-gpu", "--gpu"],
+        [hf_bin, "render", str(comp_dir), "-o", str(out_path), "--fps", str(fps)],
     ]
 
     rendered_ok = False
     for cmd in commands_to_try:
         try:
             logger.info(f"[HyperFrames] Executing: {' '.join(cmd)}")
-            res = subprocess.run(cmd, capture_output=True, text=True, shell=True, env=render_env)
+            res = subprocess.run(cmd, capture_output=True, text=True, shell=False, env=render_env)
             if res.returncode == 0 and out_path.exists() and out_path.stat().st_size > 0:
                 elapsed = time.time() - t0
                 logger.info(f"[HyperFrames] Rendered successfully in {elapsed:.1f}s: {out_path.name} ({out_path.stat().st_size} bytes)")
@@ -1075,8 +1135,8 @@ def render_hyperframes_clip(
             logger.warning(f"[HyperFrames] Execution error with {cmd[0]}: {e}")
 
     if not rendered_ok or not out_path.exists() or out_path.stat().st_size == 0:
-        logger.info("[HyperFrames] HyperFrames CLI did not produce output. Engaging headless Chromium fallback...")
-        fallback_res = _render_via_selenium_fallback(index_html, str(out_path), duration, fps)
+        logger.info("[HyperFrames] HyperFrames CLI did not produce output. Engaging Playwright headless Chromium fallback...")
+        fallback_res = _render_via_playwright_fallback(index_html, str(out_path), duration, fps)
         if fallback_res and out_path.exists() and out_path.stat().st_size > 0:
             rendered_ok = True
 
