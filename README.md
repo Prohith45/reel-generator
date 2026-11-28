@@ -16,6 +16,26 @@
 
 ---
 
+## Live Showcase & Output Preview
+
+<p align="center">
+  <img src="docs/media/brag_demo.gif" alt="Oggy the Professor — Automated Reel Generator Showcase" width="100%" />
+</p>
+
+### Published Style A 2.5D Output (`Why Lithium Batteries Explode`)
+
+| Autoplay 9:16 Highlight | Live Published Links & Render Specs |
+| :---: | :--- |
+| <img src="docs/media/reel_preview.gif" alt="Style A 2.5D Reel Highlight Preview" width="260" /> | **Topic:** Why Lithium Batteries Explode (Thermal Runaway)<br/>**Command:** `./reel build lithium_thermal_runaway --force`<br/>**Resolution / Codec:** `1080×1920 @ 30fps` · `h264_nvenc` + `aac` · `36.38s`<br/>**Voice & Subtitles:** Kokoro CUDA (`en`) + English kinetic captions (bottom-right safe box next to Oggy)<br/><br/>**Watch Live:**<br/>- **YouTube Shorts:** https://youtube.com/shorts/vKo7z62d6xo<br/>- **Instagram Reels:** https://www.instagram.com/reel/DgR-kA1tROM/ |
+
+### 4-Beat Visual Storyboard (`projects/lithium_thermal_runaway/`)
+
+| 1. Hook | 2. Exploded 2.5D | 3. Thermal Runaway | 4. Venting & Smart BMS |
+| :---: | :---: | :---: | :---: |
+| ![1. Hook](docs/media/beat1.png) | ![2. Exploded 2.5D](docs/media/beat2.png) | ![3. Thermal Runaway](docs/media/beat3.png) | ![4. Venting & Smart BMS](docs/media/beat4.png) |
+
+---
+
 ## Architecture Overview
 
 ```mermaid
