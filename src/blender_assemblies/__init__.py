@@ -19,6 +19,7 @@ from .cad_helpers import (
     create_callout_badge,
 )
 from .camera_rig import setup_5_shot_camera, setup_data_stage_camera
+from .brushless_motor import build_brushless_motor
 from .servo_motor import build_servo_motor
 from .stepper_motor import build_stepper_motor
 from .gearbox import build_gearbox
@@ -32,6 +33,7 @@ from .procedural_data_stage import build_procedural_data_stage
 from .custom_model import load_custom_3d_model
 
 ASSEMBLY_BUILDERS = {
+    "brushless_motor": build_brushless_motor,
     "servo_motor": build_servo_motor,
     "stepper_motor": build_stepper_motor,
     "gearbox": build_gearbox,
@@ -75,6 +77,8 @@ def build_assembly(
         # Fallback mappings
         if "procedural" in clean_type or "data" in clean_type or "stage" in clean_type:
             builder = build_procedural_data_stage
+        elif "brushless" in clean_type or "bldc" in clean_type:
+            builder = build_brushless_motor
         elif "servo" in clean_type or "motor" in clean_type:
             builder = build_servo_motor
         elif "stepper" in clean_type:

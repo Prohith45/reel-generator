@@ -499,10 +499,9 @@ def compose_video(
     fps = video_cfg.get("fps", 30)
 
     sub_cfg = config.get("subtitles", {})
-    voice_lang = str(config.get("voice", {}).get("language", language) or language).lower()
-    subtitles_enabled = bool(sub_cfg.get("enabled", True)) and str(language).lower() != "te" and voice_lang != "te"
+    subtitles_enabled = bool(sub_cfg.get("enabled", True))
     if not subtitles_enabled:
-        logger.info("[Composer] Subtitles disabled (language='%s', subtitles.enabled=%s). Rendering voice-only video.", voice_lang, sub_cfg.get("enabled", True))
+        logger.info("[Composer] Subtitles disabled explicitly via config.")
 
     # ── earshot Procedural SFX & Music Mixing Hook ──
     sub_mode = sub_cfg.get("mode", "karaoke")
@@ -513,103 +512,107 @@ def compose_video(
         if not sfx_events:
             sfx_events = k_data.get("sfx_events", [])
 
-    if sfx_events and os.path.exists(audio_path):
+    visual_mode = config.get("video", {}).get("visual_mode", "hybrid")
+    if not sfx_events and visual_mode in ("blender_3d", "motion_25d") and sentence_timings:
+        auto_events = [{"t": 0.08, "kind": "whoosh", "gain_db": -13.0}]
+        kinds = ["pop", "click", "whoosh", "ding", "pop"]
+        for idx, st in enumerate(sentence_timings):
+            t_ev = float(st.get("start", 0.0))
+            if t_ev >= 0.8:
+                auto_events.append({
+                    "t": t_ev,
+                    "kind": kinds[idx % len(kinds)],
+                    "gain_db": -14.5,
+                })
+        sfx_events = auto_events
+
+    audio_already_mixed = False
+    if (sfx_events or music_path) and os.path.exists(audio_path):
         try:
             from src.sfx_engine import mix_sfx_and_music
             mixed_audio_path = str(Path(output_path).parent / f"mixed_{Path(audio_path).name}")
-            eff_music = music_path or config.get("music", {}).get("path")
-            music_duck = float(config.get("music", {}).get("duck_db", -22.0))
+            default_bed = str(PROJECT_ROOT / "assets" / "music" / "style_a_tech_bed.wav")
+            eff_music = music_path or config.get("music", {}).get("path") or (default_bed if os.path.exists(default_bed) else None)
+            music_duck = float(config.get("music", {}).get("duck_db", -24.0))
             audio_path = mix_sfx_and_music(
                 voice_wav=audio_path,
-                sfx_events=sfx_events,
+                sfx_events=sfx_events or [],
                 output_wav=mixed_audio_path,
                 music_path=eff_music,
                 music_duck_db=music_duck,
             )
-            logger.info(f"[Composer] Mixed {len(sfx_events)} earshot SFX hits into audio: {audio_path}")
+            audio_already_mixed = True
+            logger.info(f"[Composer] Mixed {len(sfx_events or [])} earshot SFX hits + ducked music bed into audio: {audio_path}")
         except Exception as sfx_err:
             logger.warning(f"[Composer] earshot SFX mixing failed: {sfx_err}. Using original audio.")
 
     # Load audio
     try:
         audio_clip = AudioFileClip(audio_path)
-        
-        # Try importing moviepy audio effects dynamically to support both moviepy v1 and v2
-        volumex = None
-        audio_normalize = None
-        
-        # First try MoviePy v1 imports
-        try:
-            from moviepy.audio.fx.all import volumex, audio_normalize
-            logger.info("[Composer] Imported volumex and audio_normalize from moviepy.audio.fx.all")
-        except ImportError:
-            # Try MoviePy v2 imports
+
+        if not audio_already_mixed:
+            # Try importing moviepy audio effects dynamically to support both moviepy v1 and v2
+            volumex = None
+            audio_normalize = None
             try:
-                from moviepy.audio.fx import AudioNormalize, MultiplyVolume
-                # Wrap MoviePy v2 classes to behave like MoviePy v1 functions for .fx()
-                audio_normalize = lambda clip: clip.with_effects([AudioNormalize()])
-                volumex = lambda clip, factor: clip.with_effects([MultiplyVolume(factor)])
-                logger.info("[Composer] Loaded MoviePy v2 AudioNormalize and MultiplyVolume as wrappers")
+                from moviepy.audio.fx.all import volumex, audio_normalize
+                logger.info("[Composer] Imported volumex and audio_normalize from moviepy.audio.fx.all")
             except ImportError:
-                logger.warning("[Composer] Could not import moviepy audio effects; will fallback to built-in methods")
-        
-        # 1. Apply audio normalization if available
-        if audio_normalize is not None:
-            try:
-                import inspect
-                if callable(audio_normalize) and not isinstance(audio_normalize, type):
-                    sig = inspect.signature(audio_normalize)
-                    if len(sig.parameters) == 1:
-                        audio_clip = audio_normalize(audio_clip)
+                try:
+                    from moviepy.audio.fx import AudioNormalize, MultiplyVolume
+                    audio_normalize = lambda clip: clip.with_effects([AudioNormalize()])
+                    volumex = lambda clip, factor: clip.with_effects([MultiplyVolume(factor)])
+                    logger.info("[Composer] Loaded MoviePy v2 AudioNormalize and MultiplyVolume as wrappers")
+                except ImportError:
+                    logger.warning("[Composer] Could not import moviepy audio effects; will fallback to built-in methods")
+
+            if audio_normalize is not None:
+                try:
+                    import inspect
+                    if callable(audio_normalize) and not isinstance(audio_normalize, type):
+                        sig = inspect.signature(audio_normalize)
+                        audio_clip = audio_normalize(audio_clip) if len(sig.parameters) == 1 else audio_clip.fx(audio_normalize)
                     else:
                         audio_clip = audio_clip.fx(audio_normalize)
-                else:
-                    audio_clip = audio_clip.fx(audio_normalize)
-                logger.info("[Composer] Applied audio normalization pass to prevent clipping.")
-            except Exception as norm_err:
-                logger.warning(f"[Composer] Normalization failed: {norm_err}")
-                
-        # 2. Apply volume boost (double the volume)
-        if volumex is not None:
-            try:
-                import inspect
-                if callable(volumex) and not isinstance(volumex, type):
-                    sig = inspect.signature(volumex)
-                    if len(sig.parameters) == 2:
-                        audio_clip = volumex(audio_clip, 2.0)
+                    logger.info("[Composer] Applied audio normalization pass to prevent clipping.")
+                except Exception as norm_err:
+                    logger.warning(f"[Composer] Normalization failed: {norm_err}")
+
+            if volumex is not None:
+                try:
+                    import inspect
+                    if callable(volumex) and not isinstance(volumex, type):
+                        sig = inspect.signature(volumex)
+                        audio_clip = volumex(audio_clip, 2.0) if len(sig.parameters) == 2 else audio_clip.fx(volumex, 2.0)
                     else:
                         audio_clip = audio_clip.fx(volumex, 2.0)
-                else:
-                    audio_clip = audio_clip.fx(volumex, 2.0)
-                logger.info("[Composer] Applied volume boost (2.0x multiplier) via fx(volumex).")
-            except Exception as vol_err:
-                logger.warning(f"[Composer] volumex fx failed: {vol_err}; falling back to built-in methods")
+                    logger.info("[Composer] Applied volume boost (2.0x multiplier) via fx(volumex).")
+                except Exception as vol_err:
+                    logger.warning(f"[Composer] volumex fx failed: {vol_err}; falling back to built-in methods")
+                    try:
+                        if hasattr(audio_clip, "with_volume_scaled"):
+                            audio_clip = audio_clip.with_volume_scaled(2.0)
+                        elif hasattr(audio_clip, "volumex"):
+                            audio_clip = audio_clip.volumex(2.0)
+                    except Exception as vol_err2:
+                        logger.error(f"[Composer] Volume boost failed: {vol_err2}")
+            else:
                 try:
                     if hasattr(audio_clip, "with_volume_scaled"):
                         audio_clip = audio_clip.with_volume_scaled(2.0)
-                        logger.info("[Composer] Applied volume boost (2.0x multiplier) via with_volume_scaled.")
                     elif hasattr(audio_clip, "volumex"):
                         audio_clip = audio_clip.volumex(2.0)
-                        logger.info("[Composer] Applied volume boost (2.0x multiplier) via volumex method.")
-                except Exception as vol_err2:
-                    logger.error(f"[Composer] Volume boost failed: {vol_err2}")
-        else:
-            try:
-                if hasattr(audio_clip, "with_volume_scaled"):
-                    audio_clip = audio_clip.with_volume_scaled(2.0)
-                    logger.info("[Composer] Applied volume boost (2.0x multiplier) via with_volume_scaled.")
-                elif hasattr(audio_clip, "volumex"):
-                    audio_clip = audio_clip.volumex(2.0)
-                    logger.info("[Composer] Applied volume boost (2.0x multiplier) via volumex method.")
-            except Exception as vol_err:
-                logger.error(f"[Composer] Volume boost failed: {vol_err}")
+                except Exception as vol_err:
+                    logger.error(f"[Composer] Volume boost failed: {vol_err}")
 
-        total_duration = audio_clip.duration
+        raw_audio_duration = float(audio_clip.duration or 0.0)
+        # Add +0.4s trailing pad so frame rounding / overlay shortest=1 / concat never clip final word
+        total_duration = raw_audio_duration + 0.4
     except Exception as e:
         logger.error(f"[Composer] Cannot load audio: {e}")
         return None
     
-    logger.info(f"[Composer] Audio duration: {total_duration:.1f}s")
+    logger.info(f"[Composer] Audio duration: {raw_audio_duration:.2f}s (video duration with +0.4s tail pad: {total_duration:.2f}s)")
     
     # ── STANDALONE MASTER PIPELINES (blender_3d & motion_25d) ──
     # Bypasses image scraping, B-roll fetching, cartoon intros, and Oggy overlays completely.
@@ -1015,6 +1018,8 @@ def compose_video(
     
     logger.info(f"[Composer] Prepared {len(prepared_images)} unique images")
     logger.info(f"[Composer] Image timeline: {len(image_timeline)} slots")
+    if image_timeline:
+        image_timeline[-1]["end"] = max(float(image_timeline[-1]["end"]), total_duration)
     
     # Image position
     img_pos_x_ratio = img_cfg.get("position_x", 0.5)

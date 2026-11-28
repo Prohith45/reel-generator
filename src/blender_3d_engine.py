@@ -145,6 +145,11 @@ def route_3d_scene(
             "pwm", "pulse width modulation", "duty cycle", "i2c", "spi", "uart", "baud",
             "signal trace", "logic analyzer",
         ],
+        "brushless_motor": [
+            "brushless", "bldc", "outrunner", "drone motor", "drone", "30,000 rpm",
+            "esc", "electronic speed controller", "phase switching", "permanent magnet",
+            "stator coil", "zero brushes", "without touching"
+        ],
         "servo_motor": [
             "servo", "servomotor", "sg90", "mg996", "pwm angle", "closed loop",
             "potentiometer feedback", "potentiometer", "steering angle",
@@ -285,8 +290,11 @@ elif "BLENDER_EEVEE_NEXT" in available_engines:
 else:
     scene.render.engine = "CYCLES"
 
-if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
-    scene.eevee.taa_render_samples = {samples}
+if hasattr(scene, "eevee"):
+    if hasattr(scene.eevee, "taa_render_samples"):
+        scene.eevee.taa_render_samples = {samples}
+    if hasattr(scene.eevee, "use_raytracing"):
+        scene.eevee.use_raytracing = False
 
 scene.render.resolution_x = 1080
 scene.render.resolution_y = 1920
@@ -510,12 +518,18 @@ def build_blender_3d_video(
         )
         return None
 
-    # Execute Blender headless with live progress streaming
-    cmd = [
-        blender_exe,
-        "--background",
-        "--python", str(script_path)
-    ]
+    # Execute Blender headless with NVIDIA GPU PRIME/Vulkan offload and live progress streaming
+    env = os.environ.copy()
+    has_nvidia = bool(shutil.which("nvidia-smi"))
+    if has_nvidia:
+        env["__NV_PRIME_RENDER_OFFLOAD"] = "1"
+        env["__GLX_VENDOR_LIBRARY_NAME"] = "nvidia"
+        env["__VK_LAYER_NV_optimus"] = "NVIDIA_only"
+
+    cmd = [blender_exe, "--background"]
+    if has_nvidia:
+        cmd.extend(["--gpu-backend", "vulkan"])
+    cmd.extend(["--python", str(script_path)])
     logger.info(f"[Blender3D] Executing: {' '.join(cmd)}")
     total_frames = max(30, int(round(duration * fps)))
     t0 = time.time()
@@ -525,6 +539,7 @@ def build_blender_3d_video(
     try:
         proc = subprocess.Popen(
             cmd,
+            env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,

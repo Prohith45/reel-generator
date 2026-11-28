@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0">
+  <title>Why Lithium Batteries Explode - Style A 2.5D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      width: 1080px;
+      height: 1920px;
+      background-color: #080b12;
+      color: #ffffff;
+      font-family: 'Inter', 'Liberation Sans', sans-serif;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .clip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #131b2b 0%, #090d16 55%, #05070c 100%);
+    }
+
+    /* TECHNICAL GRID BACKDROP */
+    .tech-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.045) 1px, transparent 1px);
+      background-size: 56px 56px;
+      background-position: center center;
+      z-index: 1;
+    }
+
+    /* DYNAMIC TEMPERATURE GLOW */
+    .glow-radial {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 980px;
+      height: 980px;
+      background: radial-gradient(circle, rgba(0, 229, 255, 0.14) 0%, rgba(255, 109, 0, 0.04) 48%, transparent 72%);
+      pointer-events: none;
+      z-index: 2;
+      transition: none;
+    }
+
+    /* BOUNDED 2.5D DIAGRAM STAGE (clear above bottom-left Oggy and bottom-right captions) */
+    .stage-container {
+      position: absolute;
+      top: 235px;
+      left: 60px;
+      width: 960px;
+      height: 1145px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* ── OGGY THE PROFESSOR HOST OVERLAY (Bottom-Left Safe Zone) ── */
+    #oggy-host-container {
+      position: absolute;
+      left: 18px;
+      bottom: 90px;
+      width: 225px;
+      height: 340px;
+      z-index: 25;
+      pointer-events: none;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.88));
+      transform-origin: center bottom;
+      will-change: transform;
+    }
+    .oggy-pose-img {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: left bottom;
+      display: none;
+    }
+    #oggy-host-container[data-pose="neutral"] #oggy-pose-neutral { display: block; }
+    #oggy-host-container[data-pose="pointing"] #oggy-pose-pointing { display: block; }
+    #oggy-host-container[data-pose="shocked"] #oggy-pose-shocked { display: block; }
+    #oggy-host-container[data-pose="confident"] #oggy-pose-confident { display: block; }
+
+    .shot-scene {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      filter: drop-shadow(0 28px 60px rgba(0, 0, 0, 0.88));
+    }
+
+    /* SUBTLE TELEMETRY BAR AT TOP OF STAGE */
+    .telemetry-strip {
+      position: absolute;
+      top: 185px;
+      left: 90px;
+      width: 900px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border-radius: 12px;
+      background: rgba(12, 18, 30, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      letter-spacing: 0.06em;
+      z-index: 12;
+      color: #9bb3cc;
+    }
+    .tele-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .tele-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #00e5ff;
+      box-shadow: 0 0 12px #00e5ff;
+    }
+  </style>
+</head>
+<body data-fps="30" data-duration="36.38">
+  <div id="root" data-composition-id="lithium-thermal-runaway" data-no-timeline data-width="1080" data-height="1920" data-fps="30" data-duration="36.38">
+    <div id="clip-main" class="clip" data-start="0" data-duration="36.38" data-track-index="0">
+      <div class="tech-bg"></div>
+      <div id="ambient-glow" class="glow-radial"></div>
+
+      <!-- Subtle live cell telemetry readout -->
+      <div class="telemetry-strip">
+        <div class="tele-badge">
+          <div id="tele-dot" class="tele-dot"></div>
+          <span id="tele-state">STATE: CHARGED</span>
+        </div>
+        <span id="tele-voltage">4.20 V</span>
+        <span id="tele-temp" style="color: #00E5FF; font-weight: 800;">CORE: 25°C</span>
+      </div>
+
+      <!-- Full 960x1180 2.5D Diagram Stage (no stick-figure host) -->
+      <div class="stage-container">
+
+        <!-- ==================== BEAT 1: THE HIDDEN HAZARD ==================== -->
+        <div id="shot_01" class="shot-scene">
+          <svg viewBox="0 0 960 1120" width="100%" height="100%">
+            <defs>
+              <linearGradient id="pouch-body" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#2c394d"/>
+                <stop offset="50%" stop-color="#1b2434"/>
+                <stop offset="100%" stop-color="#101722"/>
+              </linearGradient>
+              <linearGradient id="pouch-edge" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4e6380"/>
+                <stop offset="100%" stop-color="#1a2230"/>
+              </linearGradient>
+              <linearGradient id="hazard-bar" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#00e5ff"/>
+                <stop offset="65%" stop-color="#ffb300"/>
+                <stop offset="100%" stop-color="#ff3d00"/>
+              </linearGradient>
+              <filter id="glow-amber" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="10" result="blur"/>
+                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+              </filter>
+              <filter id="glow-cyan" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="9" result="blur"/>
+                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+              </filter>
+            </defs>
+
+            <!-- Studio Pedestal Ring -->
+            <ellipse cx="480" cy="830" rx="340" ry="95" fill="rgba(0, 229, 255, 0.05)" stroke="rgba(0, 229, 255, 0.25)" stroke-width="2" stroke-dasharray="10 8"/>
+            <ellipse cx="480" cy="830" rx="250" ry="66" fill="rgba(255, 61, 0, 0.05)" stroke="rgba(255, 179, 0, 0.25)" stroke-width="2"/>
+
+            <!-- 2.5D Isometric Lithium Pouch Cell -->
+            <g id="b1-cell-group" transform="translate(0, 0)">
+              <!-- Shadow -->
+              <polygon points="270,790 610,875 735,760 395,685" fill="rgba(0,0,0,0.65)"/>
+
+              <!-- Pouch bottom/right thickness bevel -->
+              <polygon points="245,730 585,815 585,845 245,760" fill="#131924" stroke="#2c3a4f" stroke-width="2"/>
+              <polygon points="585,815 715,695 715,725 585,845" fill="#212c3d" stroke="#394a63" stroke-width="2"/>
+
+              <!-- Main Aluminum Laminated Pouch Top Face -->
+              <polygon points="245,730 585,815 715,695 375,610" fill="url(#pouch-body)" stroke="#536b8d" stroke-width="3"/>
+
+              <!-- Raised Central Active Stack Blister -->
+              <polygon points="282,704 568,776 675,677 390,605" fill="#182231" stroke="#3e5370" stroke-width="2.5"/>
+              <polygon points="282,664 568,736 675,637 390,565" fill="url(#pouch-edge)" stroke="#708cb3" stroke-width="2.5"/>
+              <polygon points="282,664 568,736 568,776 282,704" fill="#1e2a3c" stroke="#455c7a" stroke-width="2"/>
+              <polygon points="568,736 675,637 675,677 568,776" fill="#2a3950" stroke="#536b8d" stroke-width="2"/>
+
+              <!-- Copper & Aluminum Terminal Tabs -->
+              <polygon points="445,568 492,580 545,530 498,518" fill="#d97736" stroke="#ffad70" stroke-width="2"/>
+              <polygon points="548,594 595,606 648,556 601,544" fill="#cbd5e1" stroke="#f8fafc" stroke-width="2"/>
+
+              <!-- Micro-flaw Hot Spot Pulse -->
+              <g id="b1-hotspot" transform="translate(475, 650)" filter="url(#glow-amber)">
+                <circle id="b1-ring1" cx="0" cy="0" r="18" fill="none" stroke="#ff5722" stroke-width="3" opacity="0.9"/>
+                <circle id="b1-ring2" cx="0" cy="0" r="38" fill="none" stroke="#ffb300" stroke-width="2" opacity="0.55"/>
+                <circle cx="0" cy="0" r="9" fill="#ff3d00"/>
+                <circle cx="0" cy="0" r="4" fill="#fff3e0"/>
+              </g>
+
+              <!-- 2.5D Cell Spec Label on Pouch -->
+              <text x="415" y="655" transform="rotate(14, 415, 655)" font-family="JetBrains Mono, monospace" font-size="22" font-weight="800" fill="#00e5ff" opacity="0.9">LI-ION 4500mAh</text>
+              <text x="405" y="688" transform="rotate(14, 405, 688)" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700" fill="#9bb3cc">4.2V · HIGH DENSITY</text>
+            </g>
+
+            <!-- Energy Comparison Card (Top-Left) -->
+            <g id="b1-card-energy" transform="translate(75, 115)">
+              <rect x="0" y="0" width="390" height="190" rx="20" fill="rgba(13, 21, 35, 0.92)" stroke="#00e5ff" stroke-width="2.5"/>
+              <text x="28" y="48" font-family="Space Grotesk, sans-serif" font-size="22" font-weight="700" fill="#00e5ff" letter-spacing="1.5">ENERGY PACKED</text>
+              <text id="b1-wh-val" x="28" y="114" font-family="JetBrains Mono, monospace" font-size="52" font-weight="800" fill="#ffffff">265 Wh/kg</text>
+              <rect x="28" y="142" width="334" height="16" rx="8" fill="#1c273b"/>
+              <rect id="b1-energy-fill" x="28" y="142" width="290" height="16" rx="8" fill="url(#hazard-bar)"/>
+            </g>
+
+            <!-- Trigger Warning Card (Top-Right) -->
+            <g id="b1-card-flaw" transform="translate(505, 115)">
+              <rect x="0" y="0" width="380" height="190" rx="20" fill="rgba(28, 14, 16, 0.92)" stroke="#ff5722" stroke-width="2.5"/>
+              <text x="28" y="48" font-family="Space Grotesk, sans-serif" font-size="22" font-weight="700" fill="#ff7043" letter-spacing="1.5">MICROSCOPIC FLAW</text>
+              <text x="28" y="108" font-family="JetBrains Mono, monospace" font-size="44" font-weight="800" fill="#ffb300">25 µm GAP</text>
+              <text x="28" y="154" font-family="Inter, sans-serif" font-size="22" font-weight="600" fill="#e2e8f0">1/3 width of a human hair</text>
+            </g>
+
+            <!-- Leader line from Hotspot to Card -->
+            <path d="M 475 632 L 475 430 L 695 430 L 695 305" fill="none" stroke="#ff7043" stroke-width="3" stroke-dasharray="8 6" opacity="0.8"/>
+            <circle cx="695" cy="305" r="7" fill="#ff7043"/>
+          </svg>
+        </div>
+
+        <!-- ==================== BEAT 2: LAYERED ARCHITECTURE ==================== -->
+        <div id="shot_02" class="shot-scene">
+          <svg viewBox="0 0 960 1120" width="100%" height="100%">
+            <defs>
+              <linearGradient id="anode-top" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0ea5e9"/>
+                <stop offset="100%" stop-color="#0369a1"/>
+              </linearGradient>
+              <linearGradient id="copper-edge" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#b45309"/>
+                <stop offset="100%" stop-color="#ea580c"/>
+              </linearGradient>
+              <linearGradient id="sep-plane" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="rgba(0, 229, 255, 0.38)"/>
+                <stop offset="100%" stop-color="rgba(56, 189, 248, 0.16)"/>
+              </linearGradient>
+              <linearGradient id="cathode-top" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#dc2626"/>
+              </linearGradient>
+              <pattern id="pores" width="18" height="18" patternUnits="userSpaceOnUse">
+                <circle cx="9" cy="9" r="2.2" fill="rgba(255,255,255,0.45)"/>
+              </pattern>
+            </defs>
+
+            <!-- Header Subtitle Inside Diagram -->
+            <text x="480" y="72" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="28" font-weight="700" fill="#94a3b8" letter-spacing="2">2.5D EXPLODED CELL STACK</text>
+
+            <!-- CATHODE (+) BOTTOM STACK -->
+            <g id="b2-cathode" transform="translate(0, 0)">
+              <!-- Thickness edge -->
+              <polygon points="210,835 550,925 550,960 210,870" fill="#7f1d1d" stroke="#ef4444" stroke-width="2"/>
+              <polygon points="550,925 760,795 760,830 550,960" fill="#991b1b" stroke="#f87171" stroke-width="2"/>
+              <!-- Main top face -->
+              <polygon points="210,835 550,925 760,795 420,705" fill="url(#cathode-top)" stroke="#fde047" stroke-width="2.5"/>
+              <text x="490" y="830" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="24" font-weight="800" fill="#ffffff">CATHODE (+)</text>
+              <text x="490" y="860" text-anchor="middle" font-family="Inter, sans-serif" font-size="18" font-weight="700" fill="#fef08a">Lithium Metal Oxide + Al</text>
+            </g>
+
+            <!-- ELECTROLYTE FLOW PARTICLES (Middle Layer) -->
+            <g id="b2-electrolyte">
+              <polygon points="210,690 550,780 760,650 420,560" fill="rgba(251, 191, 36, 0.10)" stroke="rgba(251, 191, 36, 0.45)" stroke-width="2" stroke-dasharray="10 8"/>
+              <g id="b2-ions">
+                <circle cx="380" cy="670" r="10" fill="#fbbf24"/>
+                <circle cx="465" cy="705" r="12" fill="#00e5ff"/>
+                <circle cx="545" cy="665" r="10" fill="#fbbf24"/>
+                <circle cx="620" cy="640" r="11" fill="#00e5ff"/>
+                <circle cx="430" cy="635" r="9" fill="#38bdf8"/>
+                <circle cx="515" cy="730" r="9" fill="#fb923c"/>
+              </g>
+            </g>
+
+            <!-- MICROPOROUS SEPARATOR (Middle Critical Barrier) -->
+            <g id="b2-separator" transform="translate(0, 0)">
+              <polygon points="210,545 550,635 760,505 420,415" fill="url(#sep-plane)" stroke="#00e5ff" stroke-width="3.5"/>
+              <polygon points="210,545 550,635 760,505 420,415" fill="url(#pores)"/>
+              <text x="485" y="535" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="24" font-weight="800" fill="#e0f2fe">25 µm SEPARATOR</text>
+            </g>
+
+            <!-- ANODE (-) TOP STACK -->
+            <g id="b2-anode" transform="translate(0, 0)">
+              <polygon points="210,335 550,425 550,455 210,365" fill="url(#copper-edge)" stroke="#fb923c" stroke-width="2"/>
+              <polygon points="550,425 760,295 760,325 550,455" fill="#9a3412" stroke="#fdba74" stroke-width="2"/>
+              <polygon points="210,335 550,425 760,295 420,205" fill="url(#anode-top)" stroke="#7dd3fc" stroke-width="2.5"/>
+              <text x="485" y="330" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="24" font-weight="800" fill="#ffffff">ANODE (-)</text>
+              <text x="485" y="360" text-anchor="middle" font-family="Inter, sans-serif" font-size="18" font-weight="700" fill="#bae6fd">Graphite Layers + Copper</text>
+            </g>
+
+            <!-- CALLOUT TAGS (Crisp Left/Right Labels) -->
+            <g id="b2-tag-anode" transform="translate(36, 170)">
+              <rect x="0" y="0" width="285" height="92" rx="14" fill="rgba(12, 22, 38, 0.94)" stroke="#38bdf8" stroke-width="2"/>
+              <text x="20" y="36" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#38bdf8">1. ANODE (-)</text>
+              <text x="20" y="68" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#cbd5e1">Stores charged Li+ ions</text>
+            </g>
+
+            <g id="b2-tag-sep" transform="translate(615, 375)">
+              <rect x="0" y="0" width="315" height="104" rx="14" fill="rgba(8, 25, 36, 0.94)" stroke="#00e5ff" stroke-width="2.5"/>
+              <text x="20" y="38" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#00e5ff">2. PLASTIC FILM</text>
+              <text x="20" y="68" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#e2e8f0">Stops short circuits</text>
+              <text x="20" y="92" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" fill="#7dd3fc">THICKNESS: 0.025 mm</text>
+            </g>
+
+            <g id="b2-tag-elec" transform="translate(24, 595)">
+              <rect x="0" y="0" width="295" height="94" rx="14" fill="rgba(32, 20, 10, 0.94)" stroke="#fbbf24" stroke-width="2"/>
+              <text x="20" y="36" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#fbbf24">3. ELECTROLYTE</text>
+              <text x="20" y="68" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#fde68a">Flammable organic solvent</text>
+            </g>
+
+            <g id="b2-tag-cat" transform="translate(615, 895)">
+              <rect x="0" y="0" width="310" height="98" rx="14" fill="rgba(35, 12, 16, 0.94)" stroke="#f87171" stroke-width="2"/>
+              <text x="20" y="36" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#f87171">4. CATHODE (+)</text>
+              <text x="20" y="68" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#fecaca">Oxygen-rich metal oxide</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- ==================== BEAT 3: THERMAL RUNAWAY ==================== -->
+        <div id="shot_03" class="shot-scene">
+          <svg viewBox="0 0 960 1120" width="100%" height="100%">
+            <defs>
+              <linearGradient id="short-arc" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff59d"/>
+                <stop offset="45%" stop-color="#ff9100"/>
+                <stop offset="100%" stop-color="#ff1744"/>
+              </linearGradient>
+              <filter id="glow-red" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="14" result="blur"/>
+                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+              </filter>
+            </defs>
+
+            <!-- Live Thermal Counter HUD Card -->
+            <g transform="translate(60, 40)">
+              <rect x="0" y="0" width="840" height="175" rx="22" fill="rgba(26, 10, 14, 0.94)" stroke="#ff3d00" stroke-width="3"/>
+              <text x="36" y="54" font-family="Space Grotesk, sans-serif" font-size="24" font-weight="700" fill="#ff8a65" letter-spacing="1.5">EXOTHERMIC CASCADE</text>
+              <text id="b3-temp-readout" x="36" y="132" font-family="JetBrains Mono, monospace" font-size="72" font-weight="800" fill="#ff3d00">25°C</text>
+
+              <!-- Threshold Bar -->
+              <rect x="380" y="56" width="420" height="28" rx="14" fill="#231217" stroke="#5c232d" stroke-width="2"/>
+              <rect id="b3-temp-bar" x="380" y="56" width="40" height="28" rx="14" fill="#ff5722"/>
+              <line x1="590" y1="48" x2="590" y2="94" stroke="#ffffff" stroke-width="3"/>
+              <text x="590" y="118" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="17" font-weight="700" fill="#ffd54f">130°C MELTDOWN</text>
+              <text id="b3-o2-status" x="380" y="150" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#fca5a5">SEPARATOR STRESS RISING...</text>
+            </g>
+
+            <!-- Cross-Section Diagram Box -->
+            <g transform="translate(60, 260)">
+              <!-- Frame -->
+              <rect x="0" y="0" width="840" height="740" rx="26" fill="#0d1320" stroke="#334155" stroke-width="3"/>
+
+              <!-- Top ANODE Slab -->
+              <rect x="28" y="30" width="784" height="145" rx="14" fill="#0369a1" stroke="#38bdf8" stroke-width="2.5"/>
+              <rect x="28" y="30" width="784" height="32" rx="8" fill="#c2410c"/>
+              <text x="420" y="112" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="28" font-weight="800" fill="#ffffff">ANODE (-) · LITHIUM BUILDUP</text>
+
+              <!-- Middle ELECTROLYTE Chamber -->
+              <rect x="28" y="185" width="784" height="370" fill="#161018"/>
+
+              <!-- 25 µm SEPARATOR HORIZONTAL BAND (Center y=370) -->
+              <rect id="b3-separator-band" x="28" y="346" width="784" height="44" fill="rgba(0, 229, 255, 0.28)" stroke="#00e5ff" stroke-width="3"/>
+              <text x="145" y="375" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#a5f3fc">SEPARATOR</text>
+
+              <!-- Growing Metallic Lithium Dendrite Spikes -->
+              <g id="b3-dendrites">
+                <path d="M 270 175 L 252 245 L 285 260 L 266 335 L 296 355 L 282 418" fill="none" stroke="#e2e8f0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                <path id="b3-main-spike" d="M 455 175 L 430 250 L 478 275 L 444 360 L 490 398 L 462 495 L 472 560" fill="none" stroke="#f8fafc" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow-cyan)"/>
+                <path d="M 650 175 L 670 235 L 635 268 L 664 332 L 642 385" fill="none" stroke="#cbd5e1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+
+              <!-- Puncture Flash & Short-Circuit Current Paths -->
+              <g id="b3-short-arcs" opacity="0" filter="url(#glow-red)">
+                <circle cx="458" cy="368" r="46" fill="#ff3d00" opacity="0.65"/>
+                <circle cx="458" cy="368" r="22" fill="#fffde7"/>
+                <path id="b3-arc-1" d="M 458 175 L 410 275 L 495 365 L 420 465 L 462 565" fill="none" stroke="url(#short-arc)" stroke-width="11" stroke-dasharray="28 18"/>
+                <path id="b3-arc-2" d="M 458 175 L 515 260 L 425 368 L 515 470 L 462 565" fill="none" stroke="#fff59d" stroke-width="6" stroke-dasharray="22 14"/>
+                <rect x="520" y="295" width="265" height="58" rx="12" fill="#7f1d1d" stroke="#ff5252" stroke-width="2.5"/>
+                <text x="652" y="331" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="22" font-weight="800" fill="#ffffff">SHORT CIRCUIT!</text>
+              </g>
+
+              <!-- Oxygen Gas Release Bubbles from Cathode -->
+              <g id="b3-o2-bubbles" opacity="0">
+                <g transform="translate(215, 505)"><circle r="22" fill="#ff5722" stroke="#ffe082" stroke-width="2.5"/><text y="7" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="18" font-weight="800" fill="#fff">O₂</text></g>
+                <g transform="translate(345, 470)"><circle r="26" fill="#ff3d00" stroke="#ffe082" stroke-width="2.5"/><text y="8" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800" fill="#fff">O₂</text></g>
+                <g transform="translate(590, 485)"><circle r="24" fill="#ff5722" stroke="#ffe082" stroke-width="2.5"/><text y="8" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="19" font-weight="800" fill="#fff">O₂</text></g>
+                <g transform="translate(715, 520)"><circle r="20" fill="#ff3d00" stroke="#ffe082" stroke-width="2.5"/><text y="7" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="17" font-weight="800" fill="#fff">O₂</text></g>
+              </g>
+
+              <!-- Bottom CATHODE Slab -->
+              <rect x="28" y="560" width="784" height="150" rx="14" fill="#b91c1c" stroke="#f87171" stroke-width="2.5"/>
+              <rect x="28" y="678" width="784" height="32" rx="8" fill="#94a3b8"/>
+              <text x="420" y="638" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="28" font-weight="800" fill="#ffffff">CATHODE (+) · RELEASES OXYGEN</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- ==================== BEAT 4: PRESSURE, VENTING & BMS SHIELD ==================== -->
+        <div id="shot_04" class="shot-scene">
+          <svg viewBox="0 0 960 1120" width="100%" height="100%">
+            <defs>
+              <linearGradient id="vent-flame" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="30%" stop-color="#ffea00"/>
+                <stop offset="65%" stop-color="#ff5722"/>
+                <stop offset="100%" stop-color="rgba(213, 0, 0, 0)"/>
+              </linearGradient>
+              <linearGradient id="swollen-cell" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#451a24"/>
+                <stop offset="50%" stop-color="#7f1d1d"/>
+                <stop offset="100%" stop-color="#2a1218"/>
+              </linearGradient>
+              <linearGradient id="bms-chip" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0f2942"/>
+                <stop offset="100%" stop-color="#091526"/>
+              </linearGradient>
+            </defs>
+
+            <!-- PHASE A: Swelling Cell & Thermal Vent Jet -->
+            <g id="b4-vent-stage" transform="translate(0, 0)">
+              <!-- Pressure Meter Card -->
+              <g transform="translate(80, 45)">
+                <rect x="0" y="0" width="800" height="135" rx="20" fill="rgba(35, 10, 14, 0.92)" stroke="#ff5722" stroke-width="2.5"/>
+                <text x="32" y="48" font-family="Space Grotesk, sans-serif" font-size="23" font-weight="700" fill="#ffab91" letter-spacing="1.5">INTERNAL GAS PRESSURE</text>
+                <rect x="32" y="74" width="520" height="28" rx="14" fill="#231217"/>
+                <rect id="b4-psi-fill" x="32" y="74" width="120" height="28" rx="14" fill="#ff3d00"/>
+                <text id="b4-psi-text" x="580" y="102" font-family="JetBrains Mono, monospace" font-size="38" font-weight="800" fill="#ffab00">180 PSI</text>
+              </g>
+
+              <!-- Supersonic Venting Flame / Hot Gas Plume -->
+              <g id="b4-flame-plume" opacity="0" filter="url(#glow-red)">
+                <path d="M 480 480 C 405 385, 360 280, 420 185 C 450 240, 480 205, 495 145 C 535 215, 595 275, 535 480 Z" fill="url(#vent-flame)"/>
+                <path d="M 480 480 C 445 410, 435 320, 470 250 C 495 315, 515 395, 480 480 Z" fill="#fffde7" opacity="0.9"/>
+                <circle cx="415" cy="240" r="9" fill="#ffea00"/>
+                <circle cx="555" cy="220" r="11" fill="#ff9100"/>
+                <circle cx="485" cy="150" r="7" fill="#ffffff"/>
+              </g>
+
+              <!-- Swelling Pouch Battery Cross Section -->
+              <g id="b4-swollen-cell" transform="translate(480, 720)">
+                <path id="b4-cell-shell" d="M -270 -160 Q 0 -220 270 -160 L 290 150 Q 0 215 -290 150 Z" fill="url(#swollen-cell)" stroke="#ff6e40" stroke-width="5"/>
+                <ellipse cx="0" cy="-10" rx="185" ry="95" fill="rgba(255, 61, 0, 0.32)" stroke="#ffb300" stroke-width="2.5" stroke-dasharray="10 8"/>
+                <text y="-15" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="34" font-weight="800" fill="#ffffff">THERMAL VENTING</text>
+                <text y="32" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="24" font-weight="700" fill="#ffd54f">650°C FLAMMABLE GAS</text>
+              </g>
+            </g>
+
+            <!-- PHASE B: Smart BMS Chip Cutoff Shield -->
+            <g id="b4-bms-stage" transform="translate(0, 60)" opacity="0">
+              <!-- Outer Cooling Shield Aura -->
+              <circle cx="480" cy="540" r="335" fill="rgba(0, 229, 255, 0.08)" stroke="#00e5ff" stroke-width="3" stroke-dasharray="14 10"/>
+              <circle cx="480" cy="540" r="270" fill="rgba(16, 185, 129, 0.06)" stroke="#34d399" stroke-width="2"/>
+
+              <!-- BMS Silicon IC Chip -->
+              <g transform="translate(275, 335)">
+                <!-- IC Pins -->
+                <g fill="#94a3b8">
+                  <rect x="45" y="-26" width="22" height="28" rx="4"/><rect x="115" y="-26" width="22" height="28" rx="4"/>
+                  <rect x="185" y="-26" width="22" height="28" rx="4"/><rect x="255" y="-26" width="22" height="28" rx="4"/>
+                  <rect x="325" y="-26" width="22" height="28" rx="4"/>
+                  <rect x="45" y="408" width="22" height="28" rx="4"/><rect x="115" y="408" width="22" height="28" rx="4"/>
+                  <rect x="185" y="408" width="22" height="28" rx="4"/><rect x="255" y="408" width="22" height="28" rx="4"/>
+                  <rect x="325" y="408" width="22" height="28" rx="4"/>
+                </g>
+
+                <rect x="0" y="0" width="410" height="410" rx="34" fill="url(#bms-chip)" stroke="#00e5ff" stroke-width="4" filter="url(#glow-cyan)"/>
+                <rect x="28" y="28" width="354" height="354" rx="22" fill="none" stroke="rgba(0, 229, 255, 0.35)" stroke-width="2"/>
+
+                <text x="205" y="130" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="44" font-weight="700" fill="#00e5ff">SMART BMS</text>
+                <text x="205" y="180" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="22" font-weight="700" fill="#e2e8f0">BATTERY MANAGEMENT IC</text>
+
+                <!-- 3 Protection Pillars -->
+                <rect x="52" y="218" width="306" height="44" rx="10" fill="rgba(16, 185, 129, 0.18)" stroke="#34d399" stroke-width="2"/>
+                <text x="205" y="247" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="19" font-weight="800" fill="#6ee7b7">✓ OVERCHARGE CUTOFF</text>
+
+                <rect x="52" y="276" width="306" height="44" rx="10" fill="rgba(0, 229, 255, 0.16)" stroke="#00e5ff" stroke-width="2"/>
+                <text x="205" y="305" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="19" font-weight="800" fill="#a5f3fc">✓ THERMAL SENSOR SHUTDOWN</text>
+
+                <rect x="52" y="334" width="306" height="36" rx="10" fill="rgba(56, 189, 248, 0.14)" stroke="#38bdf8" stroke-width="1.5"/>
+                <text x="205" y="359" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="17" font-weight="800" fill="#bae6fd">RUNAWAY STOPPED EARLY</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+      </div>
+
+      <!-- Oggy the Professor On-Screen Host Overlay (Bottom-Left) -->
+      <div id="oggy-host-container" data-pose="neutral">
+        <img id="oggy-pose-neutral" class="oggy-pose-img" src="assets/oggy_host/neutral.png" onerror="this.src='../../assets/oggy_host/neutral.png'" alt="Oggy neutral" />
+        <img id="oggy-pose-pointing" class="oggy-pose-img" src="assets/oggy_host/pointing.png" onerror="this.src='../../assets/oggy_host/pointing.png'" alt="Oggy pointing" />
+        <img id="oggy-pose-shocked" class="oggy-pose-img" src="assets/oggy_host/shocked.png" onerror="this.src='../../assets/oggy_host/shocked.png'" alt="Oggy shocked" />
+        <img id="oggy-pose-confident" class="oggy-pose-img" src="assets/oggy_host/confident.png" onerror="this.src='../../assets/oggy_host/confident.png'" alt="Oggy confident" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic beat timings injected automatically by build_reel.py before rendering -->
+  <script id="beat-data" type="application/json">
+    [
+      {
+            "id": "shot_01",
+            "start": 0.0,
+            "end": 6.559
+      },
+      {
+            "id": "shot_02",
+            "start": 6.559,
+            "end": 15.451
+      },
+      {
+            "id": "shot_03",
+            "start": 15.451,
+            "end": 26.482
+      },
+      {
+            "id": "shot_04",
+            "start": 26.482,
+            "end": 36.382
+      }
+]
+  </script>
+
+  <script>
+    const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+    const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    let shots = [];
+    try {
+      shots = JSON.parse(document.getElementById('beat-data').textContent.trim());
+    } catch (e) {
+      shots = [
+        {id: 'shot_01', start: 0.0, end: 7.5},
+        {id: 'shot_02', start: 7.5, end: 16.5},
+        {id: 'shot_03', start: 16.5, end: 27.5},
+        {id: 'shot_04', start: 27.5, end: 35.0}
+      ];
+    }
+
+    const totalDuration = parseFloat(document.body.getAttribute('data-duration') || '35.0');
+
+    function setTelemetry(state, color, volt, temp) {
+      const dot = document.getElementById('tele-dot');
+      const st = document.getElementById('tele-state');
+      const vl = document.getElementById('tele-voltage');
+      const tp = document.getElementById('tele-temp');
+      if (dot) {
+        dot.style.background = color;
+        dot.style.boxShadow = `0 0 12px ${color}`;
+      }
+      if (st) st.textContent = `STATE: ${state}`;
+      if (vl) vl.textContent = volt;
+      if (tp) {
+        tp.textContent = `CORE: ${temp}`;
+        tp.style.color = color;
+      }
+    }
+
+    function updateBeat1(p, t) {
+      const cell = document.getElementById('b1-cell-group');
+      const floatY = Math.sin(t * 2.6) * 8;
+      if (cell) cell.setAttribute('transform', `translate(0, ${floatY.toFixed(2)})`);
+
+      const pulse = (t * 1.8) % 1;
+      const r1 = document.getElementById('b1-ring1');
+      const r2 = document.getElementById('b1-ring2');
+      if (r1) {
+        r1.setAttribute('r', (14 + pulse * 36).toFixed(1));
+        r1.setAttribute('opacity', (1 - pulse).toFixed(2));
+      }
+      if (r2) {
+        const p2 = (pulse + 0.5) % 1;
+        r2.setAttribute('r', (14 + p2 * 44).toFixed(1));
+        r2.setAttribute('opacity', ((1 - p2) * 0.75).toFixed(2));
+      }
+
+      const barP = easeOutCubic(clamp(p / 0.7, 0, 1));
+      const fill = document.getElementById('b1-energy-fill');
+      if (fill) fill.setAttribute('width', (40 + barP * 290).toFixed(1));
+
+      const cardE = document.getElementById('b1-card-energy');
+      const cardF = document.getElementById('b1-card-flaw');
+      if (cardE) cardE.setAttribute('transform', `translate(75, ${(115 - (1 - easeOutCubic(clamp(p * 3, 0, 1))) * 35).toFixed(1)})`);
+      if (cardF) cardF.setAttribute('transform', `translate(505, ${(115 - (1 - easeOutCubic(clamp((p - 0.15) * 3, 0, 1))) * 35).toFixed(1)})`);
+
+      setTelemetry('FULL CHARGE HAZARD', '#ffb300', '4.20 V', '28°C');
+    }
+
+    function updateBeat2(p, t) {
+      const explode = easeInOutCubic(clamp(p / 0.36, 0, 1));
+      const anode = document.getElementById('b2-anode');
+      const sep = document.getElementById('b2-separator');
+      const cat = document.getElementById('b2-cathode');
+      if (anode) anode.setAttribute('transform', `translate(0, ${((1 - explode) * 105).toFixed(1)})`);
+      if (sep) sep.setAttribute('transform', `translate(0, ${(Math.sin(t * 2.2) * 5).toFixed(1)})`);
+      if (cat) cat.setAttribute('transform', `translate(0, ${(-(1 - explode) * 55).toFixed(1)})`);
+
+      const tagAlpha = easeOutCubic(clamp((p - 0.14) / 0.16, 0, 1)).toFixed(2);
+      for (const tid of ['b2-tag-anode', 'b2-tag-sep', 'b2-tag-elec', 'b2-tag-cat']) {
+        const tg = document.getElementById(tid);
+        if (tg) tg.setAttribute('opacity', tagAlpha);
+      }
+
+      const ions = document.getElementById('b2-ions');
+      if (ions) {
+        const dx = Math.sin(t * 2.8) * 18;
+        const dy = Math.cos(t * 2.3) * 10;
+        ions.setAttribute('transform', `translate(${dx.toFixed(1)}, ${dy.toFixed(1)})`);
+      }
+      setTelemetry('LAYER STACK INSPECT', '#00e5ff', '4.20 V', '35°C');
+    }
+
+    function updateBeat3(p, t) {
+      const growth = easeOutCubic(clamp(p / 0.36, 0, 1));
+      const dend = document.getElementById('b3-dendrites');
+      if (dend) {
+        dend.setAttribute('transform', `translate(0, 175) scale(1, ${clamp(0.15 + growth * 0.85, 0.15, 1.0).toFixed(3)}) translate(0, -175)`);
+      }
+
+      const arcs = document.getElementById('b3-short-arcs');
+      const arc1 = document.getElementById('b3-arc-1');
+      const arc2 = document.getElementById('b3-arc-2');
+      const o2 = document.getElementById('b3-o2-bubbles');
+      const readout = document.getElementById('b3-temp-readout');
+      const bar = document.getElementById('b3-temp-bar');
+      const status = document.getElementById('b3-o2-status');
+
+      const shortP = clamp((p - 0.30) / 0.18, 0, 1);
+      if (arcs) arcs.setAttribute('opacity', shortP.toFixed(2));
+      if (arc1) arc1.setAttribute('stroke-dashoffset', (-t * 260).toFixed(1));
+      if (arc2) arc2.setAttribute('stroke-dashoffset', (t * 210).toFixed(1));
+
+      const tempRatio = easeInOutCubic(clamp((p - 0.18) / 0.72, 0, 1));
+      const tempC = Math.round(35 + tempRatio * 235);
+      if (readout) {
+        readout.textContent = `${tempC}°C`;
+        readout.setAttribute('fill', tempC >= 130 ? '#ff1744' : '#ffb300');
+      }
+      if (bar) bar.setAttribute('width', (40 + tempRatio * 380).toFixed(1));
+
+      const oxP = clamp((p - 0.56) / 0.25, 0, 1);
+      if (o2) {
+        o2.setAttribute('opacity', oxP.toFixed(2));
+        o2.setAttribute('transform', `translate(0, ${(-oxP * 75 + Math.sin(t * 4) * 6).toFixed(1)})`);
+      }
+      if (status) {
+        if (tempC >= 180) status.textContent = 'METAL OXIDE BREAKDOWN → O₂ GAS!';
+        else if (tempC >= 130) status.textContent = 'SEPARATOR MELTED · SHORT ACTIVE!';
+        else status.textContent = 'DENDRITE GROWING THROUGH FILM...';
+      }
+
+      setTelemetry('INTERNAL SHORT', '#ff3d00', '0.45 V DROP', `${tempC}°C`);
+    }
+
+    function updateBeat4(p, t) {
+      const ventStage = document.getElementById('b4-vent-stage');
+      const bmsStage = document.getElementById('b4-bms-stage');
+      const psiFill = document.getElementById('b4-psi-fill');
+      const psiText = document.getElementById('b4-psi-text');
+      const swollen = document.getElementById('b4-swollen-cell');
+      const flame = document.getElementById('b4-flame-plume');
+
+      const swellP = clamp(p / 0.45, 0, 1);
+      const psi = Math.round(45 + easeOutCubic(swellP) * 295);
+      if (psiFill) psiFill.setAttribute('width', (60 + swellP * 460).toFixed(1));
+      if (psiText) psiText.textContent = `${psi} PSI`;
+
+      if (swollen) {
+        const scX = 1.0 + swellP * 0.12 + Math.sin(t * 14) * 0.015;
+        const scY = 1.0 + swellP * 0.28 + Math.cos(t * 12) * 0.02;
+        swollen.setAttribute('transform', `translate(480, 720) scale(${scX.toFixed(3)}, ${scY.toFixed(3)})`);
+      }
+
+      const ventP = clamp((p - 0.22) / 0.22, 0, 1);
+      if (flame) {
+        const flicker = 0.94 + Math.sin(t * 24) * 0.06;
+        flame.setAttribute('opacity', ventP.toFixed(2));
+        flame.setAttribute('transform', `translate(480, 480) scale(${(0.85 + ventP * 0.25) * flicker}, ${(0.7 + ventP * 0.45) * flicker}) translate(-480, -480)`);
+      }
+
+      const bmsFade = easeInOutCubic(clamp((p - 0.56) / 0.18, 0, 1));
+      if (ventStage) ventStage.setAttribute('opacity', (1 - bmsFade).toFixed(2));
+      if (bmsStage) {
+        bmsStage.setAttribute('opacity', bmsFade.toFixed(2));
+        bmsStage.setAttribute('transform', `translate(0, ${(60 - bmsFade * 40).toFixed(1)})`);
+      }
+
+      if (bmsFade > 0.5) {
+        setTelemetry('BMS PROTECTION ACTIVE', '#34d399', '0.00 V CUT', 'SAFE');
+      } else {
+        setTelemetry('GAS VENTING & FIRE', '#ff1744', 'CELL RUPTURE', '650°C');
+      }
+    }
+
+    function updateOggyHost(timeInSeconds, beatStartTime, pose) {
+      const host = document.getElementById('oggy-host-container');
+      if (!host) return;
+      if (host.getAttribute('data-pose') !== pose) {
+        host.setAttribute('data-pose', pose);
+      }
+      const beatElapsed = Math.max(0, timeInSeconds - (beatStartTime || 0));
+      let popScale = 1.0;
+      if (beatElapsed < 0.15) {
+        const popP = beatElapsed / 0.15;
+        popScale = 0.88 + 0.12 * (1 + Math.sin(popP * Math.PI) * 0.72);
+      }
+      const bobY = Math.sin(timeInSeconds * 2.8) * 5.0;
+      const breatheY = 1.0 + Math.sin(timeInSeconds * 2.8) * 0.012;
+      host.style.transform = `translateY(${bobY.toFixed(2)}px) scale(${popScale.toFixed(4)}, ${(popScale * breatheY).toFixed(4)})`;
+    }
+
+    function updateFrame(timeInSeconds) {
+      const glow = document.getElementById('ambient-glow');
+      const poseByShot = {
+        shot_01: 'neutral',
+        shot_02: 'pointing',
+        shot_03: 'shocked',
+        shot_04: 'confident',
+      };
+      for (const s of shots) {
+        const el = document.getElementById(s.id);
+        if (!el) continue;
+        if (timeInSeconds >= s.start && timeInSeconds < s.end) {
+          const dur = Math.max(0.1, s.end - s.start);
+          const p = clamp((timeInSeconds - s.start) / dur, 0, 1);
+          const inP = clamp((timeInSeconds - s.start) / 0.22, 0, 1);
+          const outP = clamp((s.end - timeInSeconds) / 0.14, 0, 1);
+          const op = Math.min(inP, outP);
+          const transY = (1 - easeOutCubic(inP)) * 24;
+
+          el.style.display = 'flex';
+          el.style.opacity = op;
+          el.style.transform = `translateY(${transY}px)`;
+          updateOggyHost(timeInSeconds, s.start, s.host_pose || poseByShot[s.id] || 'neutral');
+
+          if (glow) {
+            if (s.id === 'shot_03' || (s.id === 'shot_04' && p < 0.56)) {
+              glow.style.background = 'radial-gradient(circle, rgba(255, 61, 0, 0.20) 0%, rgba(255, 145, 0, 0.06) 48%, transparent 72%)';
+            } else if (s.id === 'shot_04' && p >= 0.56) {
+              glow.style.background = 'radial-gradient(circle, rgba(0, 229, 255, 0.16) 0%, rgba(52, 211, 153, 0.06) 48%, transparent 72%)';
+            } else {
+              glow.style.background = 'radial-gradient(circle, rgba(0, 229, 255, 0.14) 0%, rgba(255, 109, 0, 0.04) 48%, transparent 72%)';
+            }
+          }
+
+          if (s.id === 'shot_01') updateBeat1(p, timeInSeconds);
+          else if (s.id === 'shot_02') updateBeat2(p, timeInSeconds);
+          else if (s.id === 'shot_03') updateBeat3(p, timeInSeconds);
+          else if (s.id === 'shot_04') updateBeat4(p, timeInSeconds);
+        } else {
+          el.style.opacity = 0;
+          el.style.display = 'none';
+        }
+      }
+    }
+
+    window.__hf_seek = function(t) {
+      updateFrame(t);
+    };
+
+    if (!window.__HYPERFRAMES_CAPTURE__) {
+      let startTime = performance.now();
+      function tick() {
+        let elapsed = (performance.now() - startTime) / 1000;
+        if (elapsed > totalDuration) startTime = performance.now();
+        updateFrame(elapsed);
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+  </script>
+</body>
+</html>

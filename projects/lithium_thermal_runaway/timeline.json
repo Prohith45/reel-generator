@@ -1,0 +1,604 @@
+{
+  "slug": "lithium_thermal_runaway",
+  "title": "Why Lithium Batteries Explode (Thermal Runaway)",
+  "duration": 36.382,
+  "fps": 30,
+  "resolution": [
+    1080,
+    1920
+  ],
+  "chapters": [
+    {
+      "start": 0.0,
+      "end": 6.559,
+      "title": "THE HIDDEN HAZARD",
+      "sfx": "whoosh"
+    },
+    {
+      "start": 6.559,
+      "end": 15.451,
+      "title": "LAYERED ARCHITECTURE",
+      "sfx": "pop"
+    },
+    {
+      "start": 15.451,
+      "end": 26.482,
+      "title": "THERMAL RUNAWAY",
+      "sfx": "click"
+    },
+    {
+      "start": 26.482,
+      "end": 36.382,
+      "title": "PRESSURE & VENTING",
+      "sfx": "whoosh"
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot_01",
+      "start": 0.0,
+      "end": 6.559
+    },
+    {
+      "id": "shot_02",
+      "start": 6.559,
+      "end": 15.451
+    },
+    {
+      "id": "shot_03",
+      "start": 15.451,
+      "end": 26.482
+    },
+    {
+      "id": "shot_04",
+      "start": 26.482,
+      "end": 36.382
+    }
+  ],
+  "script_sentences": [
+    {
+      "sentence": "That battery in your pocket packs the punch of a hand grenade. One tiny flaw can spark a violent chain reaction.",
+      "text": "That battery in your pocket packs the punch of a hand grenade. One tiny flaw can spark a violent chain reaction.",
+      "start": 0.0,
+      "end": 6.409,
+      "words": [
+        {
+          "word": "That",
+          "start": 0.0,
+          "end": 0.285
+        },
+        {
+          "word": "battery",
+          "start": 0.285,
+          "end": 0.783
+        },
+        {
+          "word": "in",
+          "start": 0.783,
+          "end": 0.926
+        },
+        {
+          "word": "your",
+          "start": 0.926,
+          "end": 1.211
+        },
+        {
+          "word": "pocket",
+          "start": 1.211,
+          "end": 1.638
+        },
+        {
+          "word": "packs",
+          "start": 1.638,
+          "end": 1.994
+        },
+        {
+          "word": "the",
+          "start": 1.994,
+          "end": 2.208
+        },
+        {
+          "word": "punch",
+          "start": 2.208,
+          "end": 2.564
+        },
+        {
+          "word": "of",
+          "start": 2.564,
+          "end": 2.706
+        },
+        {
+          "word": "a",
+          "start": 2.706,
+          "end": 2.777
+        },
+        {
+          "word": "hand",
+          "start": 2.777,
+          "end": 3.062
+        },
+        {
+          "word": "grenade.",
+          "start": 3.062,
+          "end": 3.561
+        },
+        {
+          "word": "One",
+          "start": 3.561,
+          "end": 3.774
+        },
+        {
+          "word": "tiny",
+          "start": 3.774,
+          "end": 4.059
+        },
+        {
+          "word": "flaw",
+          "start": 4.059,
+          "end": 4.344
+        },
+        {
+          "word": "can",
+          "start": 4.344,
+          "end": 4.558
+        },
+        {
+          "word": "spark",
+          "start": 4.558,
+          "end": 4.914
+        },
+        {
+          "word": "a",
+          "start": 4.914,
+          "end": 4.985
+        },
+        {
+          "word": "violent",
+          "start": 4.985,
+          "end": 5.483
+        },
+        {
+          "word": "chain",
+          "start": 5.483,
+          "end": 5.839
+        },
+        {
+          "word": "reaction.",
+          "start": 5.839,
+          "end": 6.409
+        }
+      ]
+    },
+    {
+      "sentence": "Inside a lithium cell, anode and cathode layers sit microns apart, held back by a razor-thin plastic separator soaked in flammable liquid.",
+      "text": "Inside a lithium cell, anode and cathode layers sit microns apart, held back by a razor-thin plastic separator soaked in flammable liquid.",
+      "start": 6.559,
+      "end": 15.301,
+      "words": [
+        {
+          "word": "Inside",
+          "start": 6.559,
+          "end": 7.023
+        },
+        {
+          "word": "a",
+          "start": 7.023,
+          "end": 7.101
+        },
+        {
+          "word": "lithium",
+          "start": 7.101,
+          "end": 7.642
+        },
+        {
+          "word": "cell,",
+          "start": 7.642,
+          "end": 7.952
+        },
+        {
+          "word": "anode",
+          "start": 7.952,
+          "end": 8.338
+        },
+        {
+          "word": "and",
+          "start": 8.338,
+          "end": 8.57
+        },
+        {
+          "word": "cathode",
+          "start": 8.57,
+          "end": 9.112
+        },
+        {
+          "word": "layers",
+          "start": 9.112,
+          "end": 9.576
+        },
+        {
+          "word": "sit",
+          "start": 9.576,
+          "end": 9.808
+        },
+        {
+          "word": "microns",
+          "start": 9.808,
+          "end": 10.35
+        },
+        {
+          "word": "apart,",
+          "start": 10.35,
+          "end": 10.737
+        },
+        {
+          "word": "held",
+          "start": 10.737,
+          "end": 11.046
+        },
+        {
+          "word": "back",
+          "start": 11.046,
+          "end": 11.355
+        },
+        {
+          "word": "by",
+          "start": 11.355,
+          "end": 11.51
+        },
+        {
+          "word": "a",
+          "start": 11.51,
+          "end": 11.588
+        },
+        {
+          "word": "razor-thin",
+          "start": 11.588,
+          "end": 12.284
+        },
+        {
+          "word": "plastic",
+          "start": 12.284,
+          "end": 12.825
+        },
+        {
+          "word": "separator",
+          "start": 12.825,
+          "end": 13.522
+        },
+        {
+          "word": "soaked",
+          "start": 13.522,
+          "end": 13.986
+        },
+        {
+          "word": "in",
+          "start": 13.986,
+          "end": 14.141
+        },
+        {
+          "word": "flammable",
+          "start": 14.141,
+          "end": 14.837
+        },
+        {
+          "word": "liquid.",
+          "start": 14.837,
+          "end": 15.301
+        }
+      ]
+    },
+    {
+      "sentence": "Overcharging grows sharp lithium spikes that puncture that barrier. An internal short dumps current through the core, spiking heat past two hundred degrees while metal oxides dump pure oxygen.",
+      "text": "Overcharging grows sharp lithium spikes that puncture that barrier. An internal short dumps current through the core, spiking heat past two hundred degrees while metal oxides dump pure oxygen.",
+      "start": 15.451,
+      "end": 26.332,
+      "words": [
+        {
+          "word": "Overcharging",
+          "start": 15.451,
+          "end": 16.262
+        },
+        {
+          "word": "grows",
+          "start": 16.262,
+          "end": 16.6
+        },
+        {
+          "word": "sharp",
+          "start": 16.6,
+          "end": 16.938
+        },
+        {
+          "word": "lithium",
+          "start": 16.938,
+          "end": 17.411
+        },
+        {
+          "word": "spikes",
+          "start": 17.411,
+          "end": 17.816
+        },
+        {
+          "word": "that",
+          "start": 17.816,
+          "end": 18.087
+        },
+        {
+          "word": "puncture",
+          "start": 18.087,
+          "end": 18.627
+        },
+        {
+          "word": "that",
+          "start": 18.627,
+          "end": 18.898
+        },
+        {
+          "word": "barrier.",
+          "start": 18.898,
+          "end": 19.371
+        },
+        {
+          "word": "An",
+          "start": 19.371,
+          "end": 19.506
+        },
+        {
+          "word": "internal",
+          "start": 19.506,
+          "end": 20.047
+        },
+        {
+          "word": "short",
+          "start": 20.047,
+          "end": 20.385
+        },
+        {
+          "word": "dumps",
+          "start": 20.385,
+          "end": 20.723
+        },
+        {
+          "word": "current",
+          "start": 20.723,
+          "end": 21.196
+        },
+        {
+          "word": "through",
+          "start": 21.196,
+          "end": 21.669
+        },
+        {
+          "word": "the",
+          "start": 21.669,
+          "end": 21.871
+        },
+        {
+          "word": "core,",
+          "start": 21.871,
+          "end": 22.142
+        },
+        {
+          "word": "spiking",
+          "start": 22.142,
+          "end": 22.615
+        },
+        {
+          "word": "heat",
+          "start": 22.615,
+          "end": 22.885
+        },
+        {
+          "word": "past",
+          "start": 22.885,
+          "end": 23.156
+        },
+        {
+          "word": "two",
+          "start": 23.156,
+          "end": 23.358
+        },
+        {
+          "word": "hundred",
+          "start": 23.358,
+          "end": 23.831
+        },
+        {
+          "word": "degrees",
+          "start": 23.831,
+          "end": 24.304
+        },
+        {
+          "word": "while",
+          "start": 24.304,
+          "end": 24.642
+        },
+        {
+          "word": "metal",
+          "start": 24.642,
+          "end": 24.98
+        },
+        {
+          "word": "oxides",
+          "start": 24.98,
+          "end": 25.386
+        },
+        {
+          "word": "dump",
+          "start": 25.386,
+          "end": 25.656
+        },
+        {
+          "word": "pure",
+          "start": 25.656,
+          "end": 25.926
+        },
+        {
+          "word": "oxygen.",
+          "start": 25.926,
+          "end": 26.332
+        }
+      ]
+    },
+    {
+      "sentence": "Trapped gas swells the casing like a bomb until superheated vapor jets out and ignites. Smart battery chips exist to cut power before runaway begins.",
+      "text": "Trapped gas swells the casing like a bomb until superheated vapor jets out and ignites. Smart battery chips exist to cut power before runaway begins.",
+      "start": 26.482,
+      "end": 35.982,
+      "words": [
+        {
+          "word": "Trapped",
+          "start": 26.482,
+          "end": 27.023
+        },
+        {
+          "word": "gas",
+          "start": 27.023,
+          "end": 27.254
+        },
+        {
+          "word": "swells",
+          "start": 27.254,
+          "end": 27.718
+        },
+        {
+          "word": "the",
+          "start": 27.718,
+          "end": 27.949
+        },
+        {
+          "word": "casing",
+          "start": 27.949,
+          "end": 28.413
+        },
+        {
+          "word": "like",
+          "start": 28.413,
+          "end": 28.722
+        },
+        {
+          "word": "a",
+          "start": 28.722,
+          "end": 28.799
+        },
+        {
+          "word": "bomb",
+          "start": 28.799,
+          "end": 29.108
+        },
+        {
+          "word": "until",
+          "start": 29.108,
+          "end": 29.494
+        },
+        {
+          "word": "superheated",
+          "start": 29.494,
+          "end": 30.344
+        },
+        {
+          "word": "vapor",
+          "start": 30.344,
+          "end": 30.73
+        },
+        {
+          "word": "jets",
+          "start": 30.73,
+          "end": 31.039
+        },
+        {
+          "word": "out",
+          "start": 31.039,
+          "end": 31.271
+        },
+        {
+          "word": "and",
+          "start": 31.271,
+          "end": 31.502
+        },
+        {
+          "word": "ignites.",
+          "start": 31.502,
+          "end": 32.043
+        },
+        {
+          "word": "Smart",
+          "start": 32.043,
+          "end": 32.429
+        },
+        {
+          "word": "battery",
+          "start": 32.429,
+          "end": 32.97
+        },
+        {
+          "word": "chips",
+          "start": 32.97,
+          "end": 33.356
+        },
+        {
+          "word": "exist",
+          "start": 33.356,
+          "end": 33.742
+        },
+        {
+          "word": "to",
+          "start": 33.742,
+          "end": 33.897
+        },
+        {
+          "word": "cut",
+          "start": 33.897,
+          "end": 34.128
+        },
+        {
+          "word": "power",
+          "start": 34.128,
+          "end": 34.515
+        },
+        {
+          "word": "before",
+          "start": 34.515,
+          "end": 34.978
+        },
+        {
+          "word": "runaway",
+          "start": 34.978,
+          "end": 35.519
+        },
+        {
+          "word": "begins.",
+          "start": 35.519,
+          "end": 35.982
+        }
+      ]
+    }
+  ],
+  "sfx_events": [
+    {
+      "t": 0.0,
+      "kind": "whoosh",
+      "gain_db": -12.0
+    },
+    {
+      "t": 6.559,
+      "kind": "pop",
+      "gain_db": -12.0
+    },
+    {
+      "t": 15.451,
+      "kind": "click",
+      "gain_db": -12.0
+    },
+    {
+      "t": 20.021,
+      "kind": "ding",
+      "gain_db": -12.0
+    },
+    {
+      "t": 26.482,
+      "kind": "whoosh",
+      "gain_db": -12.0
+    }
+  ]
+}

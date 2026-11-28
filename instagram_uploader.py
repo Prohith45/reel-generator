@@ -135,6 +135,17 @@ def upload_via_instagrapi(video_path: Path, caption: str, dry_run: bool = False)
     # ── Upload reel ──
     try:
         logger.info(f"Uploading Reel to Instagram: {video_path.name}")
+        # Workaround for Meta deprecating /v1/qe/expose/ (404 after clip_configure already succeeded)
+        orig_expose = getattr(client, "expose", None)
+        def _safe_expose():
+            try:
+                if orig_expose:
+                    return orig_expose()
+            except Exception as exp_err:
+                logger.debug(f"Ignoring non-fatal instagrapi expose() error: {exp_err}")
+            return None
+        client.expose = _safe_expose
+
         media = client.clip_upload(
             path=video_path,
             caption=caption,

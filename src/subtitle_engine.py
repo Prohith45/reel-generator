@@ -19,10 +19,10 @@ def _get_font(
     text: str = "",
     language: str = "en"
 ) -> ImageFont.FreeTypeFont:
-    """Load bold Linux/POSIX font, preferring NotoSansTelugu when Telugu glyphs or lang='te' are present."""
+    """Load bold Linux/POSIX font, using LiberationSans-Bold for English and NotoSansTelugu only for Telugu glyphs."""
     font_names = []
 
-    has_telugu = (language == "te") or any("\u0c00" <= ch <= "\u0c7f" for ch in (text or ""))
+    has_telugu = any("\u0c00" <= ch <= "\u0c7f" for ch in (text or ""))
     if has_telugu:
         telugu_fonts = [
             "/usr/share/fonts/truetype/noto/NotoSansTelugu-Bold.ttf" if bold else "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf",
@@ -299,7 +299,7 @@ def render_kinetic_3layer_frame(
     height = video_cfg.get("height", 1920)
     
     overlay = Image.new('RGBA', (width, height), (0, 0, 0, 0))
-    if sub_cfg.get("enabled", True) is False or str(sub_cfg.get("language", "")).lower() == "te":
+    if sub_cfg.get("enabled", True) is False:
         return overlay if return_rgba else frame
     draw = ImageDraw.Draw(overlay)
     
@@ -403,8 +403,12 @@ def render_kinetic_3layer_frame(
         cap_pos_y_ratio = sub_cfg.get("caption_pos_y", 0.68)
         center_y = int(height * cap_pos_y_ratio)
 
-        # Constrain caption width so text never collides with bottom-right host container
-        max_caption_width = int(sub_cfg.get("max_caption_width", 680))
+        # Constrain caption width so text never collides with host container
+        host_safe_left = (sub_cfg.get("host_side") == "left") or bool(sub_cfg.get("host_safe_left", False))
+        min_x = int(sub_cfg.get("caption_min_x", 285 if host_safe_left else 60))
+        max_x = int(sub_cfg.get("caption_max_x", 1025 if host_safe_left else (750 if sub_cfg.get("host_safe_right", True) else width - 60)))
+        default_max_w = (max_x - min_x) if host_safe_left else 680
+        max_caption_width = int(sub_cfg.get("max_caption_width", default_max_w))
         if total_width > max_caption_width:
             shrink_ratio = max_caption_width / max(1, total_width)
             effective_font_size = max(36, int(effective_font_size * shrink_ratio))
@@ -419,10 +423,13 @@ def render_kinetic_3layer_frame(
                 total_width += item["width"]
             total_width += space_width * (len(word_render_data) - 1)
 
-        # Center horizontally, but ensure right boundary stays safely clear of host safe zone (x <= 750)
-        start_x = (width - total_width) // 2
-        if start_x + total_width > 750:
-            start_x = max(60, 750 - total_width)
+        # Align horizontally inside safe region clear of host (bottom-left Oggy or legacy bottom-right)
+        if host_safe_left:
+            start_x = min_x + max(0, (max_x - min_x - total_width) // 2)
+        else:
+            start_x = (width - total_width) // 2
+            if sub_cfg.get("host_safe_right", True) and start_x + total_width > 750:
+                start_x = max(60, 750 - total_width)
         curr_x = start_x
         
         outline_w = 4
@@ -473,7 +480,7 @@ def render_subtitle_frame(
     width = video_cfg.get("width", 1080)
     height = video_cfg.get("height", 1920)
 
-    if sub_cfg.get("enabled", True) is False or str(sub_cfg.get("language", "")).lower() == "te":
+    if sub_cfg.get("enabled", True) is False:
         if return_rgba:
             return Image.new("RGBA", (width, height), (0, 0, 0, 0))
         return frame

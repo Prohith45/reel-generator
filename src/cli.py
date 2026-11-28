@@ -269,37 +269,28 @@ def _cmd_p2(args: argparse.Namespace) -> int:
         print(f"OUTPUT_VIDEO_PATH={video_path}")
         return _run_upload(video_path, args.upload, topic=args.topic, privacy=args.privacy, dry_run=args.dry_run)
 
-    # Style B: Blender 3D CAD
-    from main import load_config, generate_single_video
+    # Style B: Dynamic 4-Act Blender 5.0.1 Pipeline
+    from main import load_config
+    from src.style_b_studio import build_style_b_reel
+
     config = load_config()
-    config.setdefault("video", {})["visual_mode"] = "blender_3d"
-    config.setdefault("broll", {})["enabled"] = False
-    config["use_oggy_intro"] = False
-    if args.samples:
-        config.setdefault("blender", {})["samples"] = args.samples
-    cli_args = argparse.Namespace(
+    llm_arg = getattr(args, "llm", None) or "api"
+    config.setdefault("script", {})["llm_mode"] = "api" if llm_arg in ("gemini", "api") else "local"
+    eff_samples = args.samples if args.samples is not None else int(config.get("blender", {}).get("samples", 24))
+
+    video_path = build_style_b_reel(
         topic=args.topic,
-        duration=args.duration,
-        content_type="educational",
-        audience="common",
-        animation_style="none",
-        subtitle_style="fade_up",
-        tts=resolved_tts,
-        speaker=args.speaker,
-        voice_id=args.speaker,
+        slug=args.slug,
         language=args.lang,
-        lang=args.lang,
-        overlay="none",
-        intro="0",
-        llm="api",
-        visuals="blender_3d",
-        model=args.model,
+        tts_engine=resolved_tts,
+        speaker=args.speaker,
+        samples=eff_samples,
         script_file=args.script_file,
-        non_interactive=True,
+        force=bool(args.force),
+        config=config,
     )
-    video_path = generate_single_video(config, cli_args=cli_args)
     if not video_path or not Path(video_path).exists():
-        print(f"[FATAL] Pipeline 2 Style B (Blender 3D) failed for topic '{args.topic}'")
+        print(f"[FATAL] Pipeline 2 Style B (4-Act Blender 3D) failed for topic '{args.topic}'")
         return 1
     print(f"OUTPUT_VIDEO_PATH={video_path}")
     return _run_upload(video_path, args.upload, topic=args.topic, privacy=args.privacy, dry_run=args.dry_run)
@@ -413,9 +404,10 @@ def main() -> int:
         help="TTS engine: kokoro (non-Telugu default), api (Gnani default for Telugu), local (Indic TTS for Telugu)",
     )
     p_p2.add_argument("--speaker", default=None)
-    p_p2.add_argument("--duration", type=int, default=15)
+    p_p2.add_argument("--duration", type=int, default=20, help="Target duration for Style A (Style B uses audio-first 4-Act timing)")
+    p_p2.add_argument("--llm", default="api", choices=["gemini", "api", "local"])
     p_p2.add_argument("--model", default=None)
-    p_p2.add_argument("--samples", type=int, default=None)
+    p_p2.add_argument("--samples", type=int, default=None, help="Blender render samples (default: 24 from config.yaml)")
     p_p2.add_argument("--script-file", default=None)
     p_p2.add_argument("--build", action="store_true")
     p_p2.add_argument("--force", action="store_true")

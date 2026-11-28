@@ -1,0 +1,83 @@
+{
+  "topic": "Why lithium-ion batteries swell and catch fire",
+  "title_hook": "When Batteries Catch Fire",
+  "palette": {
+    "world": "#0D0A14",
+    "key": "#38BDF8",
+    "rim": "#818CF8",
+    "accent": "#F59E0B",
+    "danger": "#EF4444"
+  },
+  "acts": [
+    {
+      "act_number": 1,
+      "role": "macro",
+      "label": "Act 1 Macro",
+      "narration_en": "Your phone feels warm in your hand, but an invisible chemical war is already brewing deep inside.",
+      "word_count": 17,
+      "visual_brief": "A sleek modern smartphone rests on a dark brushed slate surface under dramatic moody studio lighting.",
+      "camera_hint": "Extreme close-up macro tracking shot slowly pushing toward the sleek glass back panel.",
+      "sfx_cues": [
+        {
+          "offset": "start",
+          "kind": "whoosh"
+        }
+      ]
+    },
+    {
+      "act_number": 2,
+      "role": "dive",
+      "label": "Act 2 Dive-In",
+      "narration_en": "The casing fades away, plunging past the logic board straight into the tightly sealed lithium-ion cell.",
+      "word_count": 16,
+      "visual_brief": "X-ray digital dissolve slicing through the aluminum frame, revealing the internal foil pouch cell assembly.",
+      "camera_hint": "Fast vertical dive shot zooming straight through the sliced chassis layers into the core cell.",
+      "sfx_cues": [
+        {
+          "offset": "start",
+          "kind": "click"
+        },
+        {
+          "offset": "end",
+          "kind": "whoosh"
+        }
+      ]
+    },
+    {
+      "act_number": 3,
+      "role": "micro",
+      "label": "Act 3 Micro",
+      "narration_en": "Inside, microscopic dendrites pierce the ultra-thin polymer separator. This shorts the circuit, instantly flash-boiling the volatile liquid electrolyte. Trapped gas balloons the pouch outward, while runaway thermal energy surges past eight hundred degrees, igniting everything in a violent chain reaction.",
+      "word_count": 40,
+      "visual_brief": "Detailed 3D microscopic animation showing spiked lithium dendrites puncturing a glowing translucent separator membrane, releasing sparkling electrical arcs, boiling liquid, and expanding gas pockets.",
+      "camera_hint": "Orchestrated macro orbit shifting wildly between the ruptured separator mesh and the glowing thermal plume.",
+      "sfx_cues": [
+        {
+          "offset": "0.2s",
+          "kind": "pop"
+        },
+        {
+          "offset": "0.5s",
+          "kind": "whoosh"
+        }
+      ]
+    },
+    {
+      "act_number": 4,
+      "role": "climax",
+      "label": "Act 4 Climax",
+      "narration_en": "A catastrophic breach vents toxic smoke. Handle your tech with care before chemistry strikes back.",
+      "word_count": 15,
+      "visual_brief": "The cracked smartphone device vents dense white smoke in slow motion against a dark moody laboratory backdrop.",
+      "camera_hint": "Rapid pull-back shot with subtle camera shake, framing the smoking device from a dramatic low angle.",
+      "sfx_cues": [
+        {
+          "offset": "start",
+          "kind": "ding"
+        }
+      ]
+    }
+  ],
+  "slug": "why_lithium_ion_batteries_swell_and_catch",
+  "total_words": 88
+}

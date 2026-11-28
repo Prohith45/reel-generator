@@ -166,10 +166,14 @@ def main() -> int:
     if peak > 0:
         full_audio = full_audio * (0.95 / peak)
 
+    sr = int(model.config.sampling_rate)
+    tail_pad = np.zeros(int(0.40 * sr), dtype=np.float32)
+    full_audio = np.concatenate([full_audio, tail_pad]).astype(np.float32)
+
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    sf.write(str(out_path), full_audio, int(model.config.sampling_rate))
-    print(f"[IndicTTS] Saved WAV -> {out_path} ({len(full_audio) / model.config.sampling_rate:.2f}s @ {model.config.sampling_rate} Hz)")
+    sf.write(str(out_path), full_audio, sr)
+    print(f"[IndicTTS] Saved WAV -> {out_path} ({len(full_audio) / sr:.2f}s @ {sr} Hz)")
     return 0
 
 

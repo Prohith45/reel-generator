@@ -1,0 +1,230 @@
+{
+  "topic": "Why lithium-ion batteries swell and catch fire",
+  "slug": "why_lithium_ion_batteries_swell_and_catch",
+  "language": "en",
+  "tts": "kokoro",
+  "fps": 30,
+  "total_duration_s": 36.753,
+  "total_frames": 1103,
+  "acts": [
+    {
+      "act_number": 1,
+      "role": "macro",
+      "label": "Act 1 Macro",
+      "start_s": 0.0,
+      "speech_end_s": 5.753,
+      "end_s": 5.903,
+      "start_frame": 1,
+      "end_frame": 177,
+      "narration_en": "Your phone feels warm in your hand, but an invisible chemical war is already brewing deep inside.",
+      "narration_spoken": "Your phone feels warm in your hand, but an invisible chemical war is already brewing deep inside."
+    },
+    {
+      "act_number": 2,
+      "role": "dive",
+      "label": "Act 2 Dive-In",
+      "start_s": 5.903,
+      "speech_end_s": 11.831,
+      "end_s": 11.981,
+      "start_frame": 178,
+      "end_frame": 359,
+      "narration_en": "The casing fades away, plunging past the logic board straight into the tightly sealed lithium-ion cell.",
+      "narration_spoken": "The casing fades away, plunging past the logic board straight into the tightly sealed lithium-ion cell."
+    },
+    {
+      "act_number": 3,
+      "role": "micro",
+      "label": "Act 3 Micro",
+      "start_s": 11.981,
+      "speech_end_s": 30.297,
+      "end_s": 30.447,
+      "start_frame": 360,
+      "end_frame": 913,
+      "narration_en": "Inside, microscopic dendrites pierce the ultra-thin polymer separator. This shorts the circuit, instantly flash-boiling the volatile liquid electrolyte. Trapped gas balloons the pouch outward, while runaway thermal energy surges past eight hundred degrees, igniting everything in a violent chain reaction.",
+      "narration_spoken": "Inside, microscopic dendrites pierce the ultra-thin polymer separator. This shorts the circuit, instantly flash-boiling the volatile liquid electrolyte. Trapped gas balloons the pouch outward, while runaway thermal energy surges past eight hundred degrees, igniting everything in a violent chain reaction."
+    },
+    {
+      "act_number": 4,
+      "role": "climax",
+      "label": "Act 4 Climax",
+      "start_s": 30.447,
+      "speech_end_s": 36.353,
+      "end_s": 36.753,
+      "start_frame": 914,
+      "end_frame": 1103,
+      "narration_en": "A catastrophic breach vents toxic smoke. Handle your tech with care before chemistry strikes back.",
+      "narration_spoken": "A catastrophic breach vents toxic smoke. Handle your tech with care before chemistry strikes back."
+    }
+  ],
+  "english_subtitles": [
+    {
+      "text": "Your phone feels warm in your hand, but an invisible chemical war is already brewing deep inside.",
+      "start": 0.0,
+      "end": 5.753,
+      "words": [
+        "Your",
+        "phone",
+        "feels",
+        "warm",
+        "in",
+        "your",
+        "hand,",
+        "but",
+        "an",
+        "invisible",
+        "chemical",
+        "war",
+        "is",
+        "already",
+        "brewing",
+        "deep",
+        "inside."
+      ]
+    },
+    {
+      "text": "The casing fades away, plunging past the logic board straight into the tightly sealed lithium-ion cell.",
+      "start": 5.903,
+      "end": 11.831,
+      "words": [
+        "The",
+        "casing",
+        "fades",
+        "away,",
+        "plunging",
+        "past",
+        "the",
+        "logic",
+        "board",
+        "straight",
+        "into",
+        "the",
+        "tightly",
+        "sealed",
+        "lithium-ion",
+        "cell."
+      ]
+    },
+    {
+      "text": "Inside, microscopic dendrites pierce the ultra-thin polymer separator.",
+      "start": 11.981,
+      "end": 15.645,
+      "words": [
+        "Inside,",
+        "microscopic",
+        "dendrites",
+        "pierce",
+        "the",
+        "ultra-thin",
+        "polymer",
+        "separator."
+      ]
+    },
+    {
+      "text": "This shorts the circuit, instantly flash-boiling the volatile liquid electrolyte.",
+      "start": 15.645,
+      "end": 20.224,
+      "words": [
+        "This",
+        "shorts",
+        "the",
+        "circuit,",
+        "instantly",
+        "flash-boiling",
+        "the",
+        "volatile",
+        "liquid",
+        "electrolyte."
+      ]
+    },
+    {
+      "text": "Trapped gas balloons the pouch outward, while runaway thermal energy surges past eight hundred degrees, igniting everything in a violent chain reaction.",
+      "start": 20.224,
+      "end": 30.297,
+      "words": [
+        "Trapped",
+        "gas",
+        "balloons",
+        "the",
+        "pouch",
+        "outward,",
+        "while",
+        "runaway",
+        "thermal",
+        "energy",
+        "surges",
+        "past",
+        "eight",
+        "hundred",
+        "degrees,",
+        "igniting",
+        "everything",
+        "in",
+        "a",
+        "violent",
+        "chain",
+        "reaction."
+      ]
+    },
+    {
+      "text": "A catastrophic breach vents toxic smoke.",
+      "start": 30.447,
+      "end": 32.809,
+      "words": [
+        "A",
+        "catastrophic",
+        "breach",
+        "vents",
+        "toxic",
+        "smoke."
+      ]
+    },
+    {
+      "text": "Handle your tech with care before chemistry strikes back.",
+      "start": 32.809,
+      "end": 36.353,
+      "words": [
+        "Handle",
+        "your",
+        "tech",
+        "with",
+        "care",
+        "before",
+        "chemistry",
+        "strikes",
+        "back."
+      ]
+    }
+  ],
+  "sfx_events": [
+    {
+      "t": 0.06,
+      "kind": "whoosh",
+      "gain_db": -13.5
+    },
+    {
+      "t": 5.963,
+      "kind": "click",
+      "gain_db": -15.0
+    },
+    {
+      "t": 8.867,
+      "kind": "whoosh",
+      "gain_db": -13.5
+    },
+    {
+      "t": 21.139,
+      "kind": "pop",
+      "gain_db": -15.0
+    },
+    {
+      "t": 21.139,
+      "kind": "whoosh",
+      "gain_db": -13.5
+    },
+    {
+      "t": 30.507,
+      "kind": "ding",
+      "gain_db": -15.0
+    }
+  ]
+}

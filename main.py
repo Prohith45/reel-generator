@@ -977,7 +977,17 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
     # Save audio with descriptive name to persistent outputs/audio/
     audio_filename = f"{safe_topic}_{selected_lang_code}_{engine_name}_{timestamp}.wav"
     audio_path = str(tts_dir / audio_filename)
-    result = synthesize_speech(text=voice_text, output_path=audio_path, speaker_id=speaker_id, language=selected_lang_code, config=config)
+    tts_sentence_timings = []
+    tts_input_sentences = telugu_sentences if (selected_lang_code != "en" and telugu_sentences and len(telugu_sentences) == len(english_sentences)) else None
+    result = synthesize_speech(
+        text=voice_text,
+        output_path=audio_path,
+        speaker_id=speaker_id,
+        language=selected_lang_code,
+        config=config,
+        sentences=tts_input_sentences,
+        sentence_timings_out=tts_sentence_timings,
+    )
     if not result:
         print_error("Voice synthesis failed!")
         return None
@@ -988,12 +998,12 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
     # ── STEP 3: Parse sentences & extract keywords ──
     print_info("Step 3/5: Analyzing script & extracting keywords...")
     # Timing & Subtitle calculation:
-    # 1. Spoken duration is determined by the Telugu voiceover audio.
-    # 2. Subtitles ALWAYS display English sentences, aligned 1-to-1 with the Telugu sentence durations.
-    if selected_lang_code != "en" and telugu_sentences and len(telugu_sentences) == len(english_sentences):
-        spoken_timings = estimate_sentence_timings(telugu_sentences, audio_duration)
+    # 1. Spoken duration comes from the target-language voiceover audio.
+    # 2. Subtitles ALWAYS display the original English script (LiberationSans-Bold.ttf),
+    #    aligned 1-to-1 to the exact spoken sentence durations (or proportionally over speech without trailing pad).
+    if selected_lang_code != "en" and len(tts_sentence_timings) == len(english_sentences):
         subtitle_timings = []
-        for idx, sp_timing in enumerate(spoken_timings):
+        for idx, sp_timing in enumerate(tts_sentence_timings):
             en_sent = english_sentences[idx]
             subtitle_timings.append({
                 "text": en_sent,
@@ -1001,8 +1011,24 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
                 "end": sp_timing["end"],
                 "words": en_sent.split(),
             })
+    elif selected_lang_code != "en":
+        speech_duration = max(0.1, audio_duration - 0.4)
+        if telugu_sentences and len(telugu_sentences) == len(english_sentences):
+            spoken_timings = estimate_sentence_timings(telugu_sentences, speech_duration)
+            subtitle_timings = []
+            for idx, sp_timing in enumerate(spoken_timings):
+                en_sent = english_sentences[idx]
+                subtitle_timings.append({
+                    "text": en_sent,
+                    "start": sp_timing["start"],
+                    "end": sp_timing["end"],
+                    "words": en_sent.split(),
+                })
+        else:
+            subtitle_timings = estimate_sentence_timings(english_sentences, speech_duration)
     else:
-        subtitle_timings = estimate_sentence_timings(english_sentences, audio_duration)
+        speech_duration = max(0.1, audio_duration - 0.4)
+        subtitle_timings = estimate_sentence_timings(english_sentences, speech_duration)
     
     search_queries = extract_search_queries(subtitle_timings, topic=topic, config=config)
     total_queries = sum(len(sq["queries"]) for sq in search_queries)
@@ -1032,10 +1058,8 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
     
     # ── STEP 5: Compose Video ──
     print_info("Step 5/5: Composing video...")
-    if selected_lang_code.lower() == "te":
-        config.setdefault("subtitles", {})["enabled"] = False
-        config["subtitles"]["language"] = "te"
-        print_info("Telugu voice-only mode: subtitle generation & burning disabled.")
+    config.setdefault("subtitles", {}).setdefault("enabled", True)
+    config["subtitles"]["language"] = "en"
     output_filename = f"{safe_topic}_{selected_lang_code}_{engine_name}_{timestamp}.mp4"
     output_path = str(output_dir / output_filename)
     
@@ -1047,7 +1071,7 @@ def generate_single_video(config: dict, cli_args: Optional[argparse.Namespace] =
         output_path=output_path,
         config=config,
         animation_style=animation_style,
-        language=selected_lang_code,
+        language="en",
         overlay_path=overlay_path,
         topic=topic,
     )
@@ -1224,17 +1248,25 @@ def generate_series(config: dict, cli_args: Optional[argparse.Namespace] = None)
         # Save audio with descriptive name to persistent outputs/audio/
         audio_filename = f"{safe_ep_title}_EP{ep_num:02d}_{selected_lang_code}_{engine_name}_{timestamp}.wav"
         audio_path = str(tts_dir / audio_filename)
-        synthesize_speech(text=voice_text, output_path=audio_path, speaker_id=speaker_id, language=selected_lang_code, config=config)
+        ep_tts_timings = []
+        ep_tts_inputs = ep_telugu_sentences if (selected_lang_code != "en" and ep_telugu_sentences and len(ep_telugu_sentences) == len(ep_english_sentences)) else None
+        synthesize_speech(
+            text=voice_text,
+            output_path=audio_path,
+            speaker_id=speaker_id,
+            language=selected_lang_code,
+            config=config,
+            sentences=ep_tts_inputs,
+            sentence_timings_out=ep_tts_timings,
+        )
         audio_duration = get_audio_duration(audio_path)
         
         # ── STEP 3: Analysis ──
         # Timing & Subtitle calculation:
-        # 1. Spoken duration is determined by the Telugu voiceover audio.
-        # 2. Subtitles ALWAYS display English sentences, aligned 1-to-1 with the Telugu sentence durations.
-        if selected_lang_code != "en" and ep_telugu_sentences and len(ep_telugu_sentences) == len(ep_english_sentences):
-            spoken_timings = estimate_sentence_timings(ep_telugu_sentences, audio_duration)
+        # Subtitles ALWAYS display English sentences, aligned 1-to-1 with target speech durations.
+        if selected_lang_code != "en" and len(ep_tts_timings) == len(ep_english_sentences):
             subtitle_timings = []
-            for idx, sp_timing in enumerate(spoken_timings):
+            for idx, sp_timing in enumerate(ep_tts_timings):
                 en_sent = ep_english_sentences[idx]
                 subtitle_timings.append({
                     "text": en_sent,
@@ -1242,8 +1274,24 @@ def generate_series(config: dict, cli_args: Optional[argparse.Namespace] = None)
                     "end": sp_timing["end"],
                     "words": en_sent.split(),
                 })
+        elif selected_lang_code != "en":
+            speech_duration = max(0.1, audio_duration - 0.4)
+            if ep_telugu_sentences and len(ep_telugu_sentences) == len(ep_english_sentences):
+                spoken_timings = estimate_sentence_timings(ep_telugu_sentences, speech_duration)
+                subtitle_timings = []
+                for idx, sp_timing in enumerate(spoken_timings):
+                    en_sent = ep_english_sentences[idx]
+                    subtitle_timings.append({
+                        "text": en_sent,
+                        "start": sp_timing["start"],
+                        "end": sp_timing["end"],
+                        "words": en_sent.split(),
+                    })
+            else:
+                subtitle_timings = estimate_sentence_timings(ep_english_sentences, speech_duration)
         else:
-            subtitle_timings = estimate_sentence_timings(ep_english_sentences, audio_duration)
+            speech_duration = max(0.1, audio_duration - 0.4)
+            subtitle_timings = estimate_sentence_timings(ep_english_sentences, speech_duration)
 
         search_queries = extract_search_queries(subtitle_timings, topic=ep_title, config=config)
         
@@ -1258,9 +1306,8 @@ def generate_series(config: dict, cli_args: Optional[argparse.Namespace] = None)
             image_map = scrape_images_for_video(search_queries=search_queries, output_dir=images_dir, config=config, target_images=target_images)
         
         # ── STEP 5: Compose ──
-        if selected_lang_code.lower() == "te":
-            config.setdefault("subtitles", {})["enabled"] = False
-            config["subtitles"]["language"] = "te"
+        config.setdefault("subtitles", {}).setdefault("enabled", True)
+        config["subtitles"]["language"] = "en"
         output_filename = f"{safe_topic}_EP{ep_num:02d}_{selected_lang_code}_{engine_name}_{timestamp}.mp4"
         output_path = str(output_dir / output_filename)
         
@@ -1276,7 +1323,7 @@ def generate_series(config: dict, cli_args: Optional[argparse.Namespace] = None)
             output_path=output_path,
             config=config,
             animation_style=ep_style,
-            language=selected_lang_code,
+            language="en",
             overlay_path=overlay_path,
             topic=ep_title,
         )

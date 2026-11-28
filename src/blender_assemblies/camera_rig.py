@@ -67,45 +67,47 @@ def setup_5_shot_camera(
         f_shot4_end = beats[-2]["end_frame"]
 
     # ── SHOT 1: HERO 3/4 EXTERIOR (0% - 15%) ──
-    cam_obj.location = (0.9, -4.2, 0.9)
-    target_empty.location = (0.0, 0.0, 0.05)
+    # Slightly elevated CamTarget z (+0.28) places the 3D assembly in the lower-middle 9:16 band,
+    # keeping the top subtitle zone (y = 0..420px) completely clear.
+    cam_obj.location = (1.15, -4.55, 1.05)
+    target_empty.location = (0.0, 0.0, 0.28)
     cam_data.lens = 40.0
     cam_obj.keyframe_insert(data_path="location", frame=1)
     target_empty.keyframe_insert(data_path="location", frame=1)
     cam_data.keyframe_insert(data_path="lens", frame=1)
 
-    cam_obj.location = (0.85, -4.1, 0.85)
+    cam_obj.location = (0.95, -4.25, 0.92)
     cam_obj.keyframe_insert(data_path="location", frame=f_shot1_end)
-    target_empty.location = (0.0, 0.0, 0.05)
+    target_empty.location = (0.0, 0.0, 0.28)
     target_empty.keyframe_insert(data_path="location", frame=f_shot1_end)
 
-    # ── SHOT 2: REVEAL DOLLY-IN (15% - 30%) ──
-    cam_obj.location = (0.7, -3.9, 0.75)
-    target_empty.location = (0.0, 0.0, 0.05)
-    cam_data.lens = 42.0
+    # ── SHOT 2: REVEAL ORBITAL PUSH-IN (15% - 30%) ──
+    cam_obj.location = (0.55, -3.75, 0.72)
+    target_empty.location = (0.0, 0.0, 0.26)
+    cam_data.lens = 43.0
     cam_obj.keyframe_insert(data_path="location", frame=f_shot2_end)
     target_empty.keyframe_insert(data_path="location", frame=f_shot2_end)
     cam_data.keyframe_insert(data_path="lens", frame=f_shot2_end)
 
-    # ── SHOT 3: MECHANISM MACRO (30% - 55%) ──
-    cam_obj.location = (-0.6, -3.8, 0.55)
-    target_empty.location = (-0.05, 0.0, 0.10)
-    cam_data.lens = 42.0
+    # ── SHOT 3: MECHANISM MACRO CLOSE-UP (30% - 55%) ──
+    cam_obj.location = (-0.65, -3.55, 0.55)
+    target_empty.location = (-0.05, 0.0, 0.24)
+    cam_data.lens = 45.0
     cam_obj.keyframe_insert(data_path="location", frame=f_shot3_end)
     target_empty.keyframe_insert(data_path="location", frame=f_shot3_end)
     cam_data.keyframe_insert(data_path="lens", frame=f_shot3_end)
 
-    # ── SHOT 4: ELEVATED TOP-3/4 (55% - 80%) ──
-    cam_obj.location = (0.8, -3.9, 1.35)
-    target_empty.location = (0.0, 0.05, 0.10)
-    cam_data.lens = 40.0
+    # ── SHOT 4: ELEVATED TOP-3/4 ORBIT (55% - 80%) ──
+    cam_obj.location = (0.85, -3.75, 1.38)
+    target_empty.location = (0.0, 0.05, 0.28)
+    cam_data.lens = 42.0
     cam_obj.keyframe_insert(data_path="location", frame=f_shot4_end)
     target_empty.keyframe_insert(data_path="location", frame=f_shot4_end)
     cam_data.keyframe_insert(data_path="lens", frame=f_shot4_end)
 
     # ── SHOT 5: WIDE 3/4 HERO OUTRO (80% - 100%) ──
-    cam_obj.location = (0.9, -4.3, 0.9)
-    target_empty.location = (0.0, 0.0, 0.05)
+    cam_obj.location = (0.95, -4.15, 0.95)
+    target_empty.location = (0.0, 0.0, 0.28)
     cam_data.lens = 40.0
     cam_obj.keyframe_insert(data_path="location", frame=f_shot5_end)
     target_empty.keyframe_insert(data_path="location", frame=f_shot5_end)

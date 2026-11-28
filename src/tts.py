@@ -13,7 +13,7 @@ import subprocess
 import time
 import numpy as np
 from pathlib import Path
-from typing import Optional, Dict, Any, Tuple
+from typing import Optional, Dict, Any, Tuple, List
 
 _kokoro_pipeline = None
 _kokoro_model = None
@@ -144,14 +144,19 @@ def synthesize_gnani_tts(
     language: str = "te",
     speaker: str = "male",
     config: Optional[Dict[str, Any]] = None,
+    sentences: Optional[List[str]] = None,
+    sentence_timings_out: Optional[List[Dict[str, Any]]] = None,
 ) -> Optional[str]:
     """
-    Synthesize speech using Gnani.ai Cloud TTS API for Indian regional languages.
+    Synthesize speech using Gnani.ai Vachana Cloud TTS API for Indian regional languages.
+    Synthesizes sentence-by-sentence with 0.15s inter-sentence pauses and a 0.4s trailing
+    silence pad so the final word is never clipped, and populates exact sentence timings.
     """
     import requests
     import soundfile as sf
     import base64
     import io
+    import re
 
     if not text or not text.strip():
         logger.error("[Voice] Gnani: Empty text provided")
@@ -184,88 +189,125 @@ def synthesize_gnani_tts(
     if access_key:
         headers["x-access-key"] = access_key
 
-    import re
-    sentences = re.split(r'(?<=[।\.!?])\s+', text.strip())
-    chunks = []
-    current = ""
-    for s in sentences:
-        if len(current) + len(s) < 350:
-            current += (" " if current else "") + s
-        else:
-            if current:
-                chunks.append(current)
-            current = s
-    if current:
-        chunks.append(current)
+    if sentences and any(s.strip() for s in sentences):
+        unit_list = [s.strip() for s in sentences if s and s.strip()]
+    else:
+        unit_list = [s.strip() for s in re.split(r'(?<=[।\.!?])\s+', text.strip()) if s.strip()]
+        if not unit_list:
+            unit_list = [text.strip()]
 
-    logger.info(f"[Voice] Gnani TTS: Synthesizing {len(chunks)} chunk(s) (Model: {gnani_model}, Voice: {voice_name}, Lang: {lang_code})...")
-    audio_segments = []
+    logger.info(f"[Voice] Gnani TTS: Synthesizing {len(unit_list)} sentence(s) (Model: {gnani_model}, Voice: {voice_name}, Lang: {lang_code})...")
+    speech_segments: List[np.ndarray] = []
+    timings_collected: List[Dict[str, Any]] = []
     actual_sr = sample_rate
+    cur_samples = 0
 
-    for i, chunk in enumerate(chunks):
-        if not chunk.strip():
-            continue
-        payload = {
-            "text": chunk,
-            "language": lang_code,
-            "voice": voice_name,
-            "model": gnani_model,
-            "speed": float(gnani_cfg.get("speed", 1.0)),
-            "audio_config": {
-                "sample_rate": sample_rate,
-                "num_channels": 1,
-                "sample_width": 2,
-                "encoding": "linear_pcm",
-                "container": "wav",
-            },
-        }
+    for s_idx, unit_text in enumerate(unit_list):
+        # Sub-chunk only if an individual sentence exceeds API safe length (~350 chars)
+        sub_chunks: List[str] = []
+        if len(unit_text) < 350:
+            sub_chunks = [unit_text]
+        else:
+            words = unit_text.split()
+            cur = ""
+            for w in words:
+                if len(cur) + len(w) + 1 < 350:
+                    cur = f"{cur} {w}".strip() if cur else w
+                else:
+                    if cur:
+                        sub_chunks.append(cur)
+                    cur = w
+            if cur:
+                sub_chunks.append(cur)
 
-        success_chunk = False
-        for attempt in range(3):
-            try:
-                resp = requests.post(api_url, json=payload, headers=headers, timeout=25)
-                if resp.status_code == 200:
-                    content = resp.content
-                    if content.startswith(b"RIFF"):
-                        data, sr = sf.read(io.BytesIO(content))
-                        actual_sr = int(sr)
-                        audio_segments.append(data)
-                        success_chunk = True
-                        break
-                    else:
-                        data_json = resp.json()
-                        b64_audio = data_json.get("audioContent") or data_json.get("audio") or data_json.get("data")
-                        if b64_audio:
-                            raw_wav = base64.b64decode(b64_audio)
-                            data, sr = sf.read(io.BytesIO(raw_wav))
+        unit_audio_parts: List[np.ndarray] = []
+        for chunk in sub_chunks:
+            payload = {
+                "text": chunk,
+                "language": lang_code,
+                "voice": voice_name,
+                "model": gnani_model,
+                "speed": float(gnani_cfg.get("speed", 1.0)),
+                "audio_config": {
+                    "sample_rate": sample_rate,
+                    "num_channels": 1,
+                    "sample_width": 2,
+                    "encoding": "linear_pcm",
+                    "container": "wav",
+                },
+            }
+
+            success_chunk = False
+            for attempt in range(3):
+                try:
+                    resp = requests.post(api_url, json=payload, headers=headers, timeout=25)
+                    if resp.status_code == 200:
+                        content = resp.content
+                        if content.startswith(b"RIFF"):
+                            data, sr = sf.read(io.BytesIO(content))
                             actual_sr = int(sr)
-                            audio_segments.append(data)
+                            unit_audio_parts.append(np.asarray(data, dtype=np.float32))
                             success_chunk = True
                             break
                         else:
-                            logger.error(f"[Voice] Gnani returned unexpected JSON: {data_json}")
-                else:
-                    logger.warning(f"[Voice] Gnani attempt {attempt+1} failed (Status {resp.status_code}): {resp.text[:200]}")
+                            data_json = resp.json()
+                            b64_audio = data_json.get("audioContent") or data_json.get("audio") or data_json.get("data")
+                            if b64_audio:
+                                raw_wav = base64.b64decode(b64_audio)
+                                data, sr = sf.read(io.BytesIO(raw_wav))
+                                actual_sr = int(sr)
+                                unit_audio_parts.append(np.asarray(data, dtype=np.float32))
+                                success_chunk = True
+                                break
+                            else:
+                                logger.error(f"[Voice] Gnani returned unexpected JSON: {data_json}")
+                    else:
+                        logger.warning(f"[Voice] Gnani attempt {attempt+1} failed (Status {resp.status_code}): {resp.text[:200]}")
+                        time.sleep(2)
+                except Exception as e:
+                    logger.warning(f"[Voice] Gnani request error on attempt {attempt+1}: {e}")
                     time.sleep(2)
-            except Exception as e:
-                logger.warning(f"[Voice] Gnani request error on attempt {attempt+1}: {e}")
-                time.sleep(2)
 
-        if not success_chunk:
-            logger.error(f"[Voice] Gnani synthesis failed for chunk {i+1}")
+            if not success_chunk:
+                logger.error(f"[Voice] Gnani synthesis failed for sentence {s_idx+1}")
+                return None
 
-    if not audio_segments:
-        logger.error("[Voice] Gnani synthesis failed for all chunks.")
+        sent_wav = np.concatenate(unit_audio_parts) if len(unit_audio_parts) > 1 else unit_audio_parts[0]
+        sent_start = cur_samples / actual_sr
+        speech_segments.append(sent_wav)
+        cur_samples += len(sent_wav)
+        sent_end = cur_samples / actual_sr
+        timings_collected.append({
+            "index": s_idx,
+            "start": round(sent_start, 3),
+            "end": round(sent_end, 3),
+        })
+
+        if s_idx < len(unit_list) - 1:
+            pause_gap = np.zeros(int(0.15 * actual_sr), dtype=np.float32)
+            speech_segments.append(pause_gap)
+            cur_samples += len(pause_gap)
+
+    if not speech_segments:
+        logger.error("[Voice] Gnani synthesis failed for all sentences.")
         return None
 
-    full_audio = np.concatenate(audio_segments)
-    peak = np.abs(full_audio).max()
+    full_audio = np.concatenate(speech_segments).astype(np.float32)
+    peak = float(np.abs(full_audio).max())
     if peak > 0:
         full_audio = full_audio * (0.95 / peak)
 
+    # Append 0.4s trailing digital silence so final syllable never gets cut by encoder/concat
+    tail_pad = np.zeros(int(0.40 * actual_sr), dtype=np.float32)
+    full_audio = np.concatenate([full_audio, tail_pad]).astype(np.float32)
+
+    if sentence_timings_out is not None:
+        sentence_timings_out.clear()
+        sentence_timings_out.extend(timings_collected)
+
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     sf.write(output_path, full_audio, actual_sr)
-    logger.info(f"[Voice] Gnani TTS synthesis successful: {output_path}")
+    logger.info(f"[Voice] Gnani TTS synthesis successful: {output_path} ({len(full_audio) / actual_sr:.2f}s across {len(timings_collected)} sentences)")
     return output_path
 
 
@@ -276,6 +318,8 @@ def synthesize_kokoro(
     speed: float = 1.0,
     lang_code: str = "a",
     config: Optional[Dict[str, Any]] = None,
+    sentences: Optional[List[str]] = None,
+    sentence_timings_out: Optional[List[Dict[str, Any]]] = None,
 ) -> Optional[str]:
     """
     Synthesize text using Kokoro TTS (82M parameter open-weight model).
@@ -330,28 +374,63 @@ def synthesize_kokoro(
 
         logger.info(f"[Voice] Kokoro synthesis: voice={voice_id}, speed={speed}, lang={lang_code}, chars={len(text)}")
 
-        # Generate audio chunks
+        # Generate audio chunks (per sentence if sentences supplied, for exact timing alignment)
         audio_chunks = []
-        for gs, ps, audio in _kokoro_pipeline(text, voice=voice_id, speed=speed):
-            if audio is not None:
-                if torch.is_tensor(audio):
-                    audio = audio.cpu().numpy()
-                elif hasattr(audio, "numpy"):
-                    audio = audio.cpu().numpy() if hasattr(audio, "cpu") else audio.numpy()
-                
-                if len(audio) > 0:
-                    audio_chunks.append(audio)
+        timings_collected = []
+        cur_samples = 0
+
+        if sentences and any(s.strip() for s in sentences):
+            unit_list = [s.strip() for s in sentences if s and s.strip()]
+            for s_idx, sent in enumerate(unit_list):
+                sent_parts = []
+                for gs, ps, audio in _kokoro_pipeline(sent, voice=voice_id, speed=speed):
+                    if audio is not None:
+                        if torch.is_tensor(audio):
+                            audio = audio.cpu().numpy()
+                        elif hasattr(audio, "numpy"):
+                            audio = audio.cpu().numpy() if hasattr(audio, "cpu") else audio.numpy()
+                        if len(audio) > 0:
+                            sent_parts.append(audio)
+                if sent_parts:
+                    sent_wav = np.concatenate(sent_parts, axis=0)
+                    s_start = cur_samples / KOKORO_SAMPLE_RATE
+                    audio_chunks.append(sent_wav)
+                    cur_samples += len(sent_wav)
+                    s_end = cur_samples / KOKORO_SAMPLE_RATE
+                    timings_collected.append({"index": s_idx, "start": round(s_start, 3), "end": round(s_end, 3)})
+                    if s_idx < len(unit_list) - 1:
+                        gap = np.zeros(int(0.15 * KOKORO_SAMPLE_RATE), dtype=np.float32)
+                        audio_chunks.append(gap)
+                        cur_samples += len(gap)
+        else:
+            for gs, ps, audio in _kokoro_pipeline(text, voice=voice_id, speed=speed):
+                if audio is not None:
+                    if torch.is_tensor(audio):
+                        audio = audio.cpu().numpy()
+                    elif hasattr(audio, "numpy"):
+                        audio = audio.cpu().numpy() if hasattr(audio, "cpu") else audio.numpy()
+                    
+                    if len(audio) > 0:
+                        audio_chunks.append(audio)
 
         if not audio_chunks:
             raise ValueError("Kokoro generated no audio chunks")
 
         # Concatenate all chunks
-        full_audio = np.concatenate(audio_chunks, axis=0)
+        full_audio = np.concatenate(audio_chunks, axis=0).astype(np.float32)
 
         # Volume normalization (peak normalize to 0.95 to prevent clipping)
         peak = np.abs(full_audio).max()
         if peak > 0:
             full_audio = full_audio * (0.95 / peak)
+
+        # Append 0.40s trailing digital silence to prevent end-of-word clip
+        tail_pad = np.zeros(int(0.40 * KOKORO_SAMPLE_RATE), dtype=np.float32)
+        full_audio = np.concatenate([full_audio, tail_pad]).astype(np.float32)
+
+        if sentence_timings_out is not None and timings_collected:
+            sentence_timings_out.clear()
+            sentence_timings_out.extend(timings_collected)
 
         # Force 16-bit PCM WAV output
         full_audio_16 = (full_audio * 32767).astype(np.int16)
@@ -377,6 +456,8 @@ def synthesize_speech(
     language: str = "en",
     config: Optional[Dict[str, Any]] = None,
     max_retries: int = 3,
+    sentences: Optional[List[str]] = None,
+    sentence_timings_out: Optional[List[Dict[str, Any]]] = None,
 ) -> Optional[str]:
     """
     Synthesize text to speech and save as WAV file.
@@ -440,6 +521,8 @@ def synthesize_speech(
                     speed=kokoro_speed,
                     lang_code=kokoro_lang,
                     config=config,
+                    sentences=sentences,
+                    sentence_timings_out=sentence_timings_out,
                 )
                 if res:
                     return res
@@ -465,7 +548,7 @@ def synthesize_speech(
             if engine == "api":
                 gnani_cfg = voice_cfg.get("gnani", {})
                 gnani_lang = gnani_cfg.get("lang_code", f"{language}-IN")
-                gnani_speaker = gnani_cfg.get("speaker", "male")
+                gnani_speaker = gnani_cfg.get("speaker", "Prakash")
                 api_key = os.environ.get("GNANI_API_KEY") or gnani_cfg.get("api_key", "")
                 access_key = os.environ.get("GNANI_ACCESS_KEY") or gnani_cfg.get("access_key", "")
                 if not api_key and not access_key:
@@ -477,6 +560,8 @@ def synthesize_speech(
                     language=gnani_lang,
                     speaker=gnani_speaker,
                     config=config,
+                    sentences=sentences,
+                    sentence_timings_out=sentence_timings_out,
                 )
                 if res:
                     return res

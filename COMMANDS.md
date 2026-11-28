@@ -36,7 +36,7 @@ curl -s "http://127.0.0.1:8888/search?q=stepper+motor&format=json" | jq '.result
 ./reel p1 --topic "How a diode works" --lang fr --tts kokoro --duration 30 --upload none
 ./reel p1 --topic "How a diode works" --lang hi --tts kokoro --duration 30 --upload none
 
-# Telugu voice-only (no subtitles): --tts local (isolated Indic TTS) or --tts api (Gnani AI default, needs .env keys)
+# Telugu voiceover + English subtitles: --tts local (isolated Indic TTS) or --tts api (Gnani AI default)
 ./reel p1 --topic "How a diode works" --lang te --tts local --duration 30 --upload none
 ./reel p1 --topic "How a diode works" --lang te --tts api --duration 30 --upload none
 

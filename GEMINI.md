@@ -15,7 +15,7 @@ This file tracks the setup status and architectural decisions made for this proj
   - `search_engine.py`: Local SearXNG JSON + Gemini Search Grounding fallback.
   - `browser_engine.py`: `agent-browser` + Playwright Chromium visual proof & DOM inspection.
   - `translation.py`: NLLB-200 routing (`32+` languages) + `PROTECTED_TERMS` code-mix shield.
-  - `tts.py`: Kokoro 82M (CUDA, active for EN/universal), Gnani Vachana Cloud API (`--tts api`, default for Telugu `--lang te`), and isolated `tools/indic_tts/.venv` (`--tts local`). Telugu renders voice-only with subtitles disabled.
+  - `tts.py`: Kokoro 82M (CUDA, active for EN/universal), Gnani Vachana Cloud API (`--tts api`, default for Telugu `--lang te`), and isolated `tools/indic_tts/.venv` (`--tts local`). Subtitles always render English (`LiberationSans-Bold.ttf`) synced to target voice timings, with `+0.4s` trailing silence padding.
   - `video_engine.py`: MoviePy v2 compositor, runtime `h264_nvenc` probe (`/usr/bin/ffmpeg`), RGB Euclidean colorkey, and intro concat.
   - `style_a_studio.py` / `hyperframes_engine.py` / `blender_3d_engine.py`: Pipeline 2 Style A (HyperFrames 2.5D) & Style B (Blender 5.0.1 3D CAD).
 

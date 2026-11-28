@@ -357,8 +357,8 @@ overlays:
 # ── BLENDER 3D HEADLESS PIPELINE ──────────────────────────────────────────
 blender:
   executable_path: "/usr/bin/blender"
-  render_engine: "BLENDER_EEVEE"      # "BLENDER_EEVEE" in Blender 5.3+
-  samples: 16               # EEVEE sample count for fast GPU/CPU rendering
+  render_engine: "CYCLES"           # OPTIX/CUDA GPU preferred; auto-falls back to BLENDER_EEVEE Vulkan when apt lacks Cycles GPU kernels
+  samples: 24               # Render sample count for 4-Act Style B reels
   fps: 30                   # 30 fps for short-form reels
   width: 1080               # 9:16 vertical resolution
   height: 1920

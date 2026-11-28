@@ -82,7 +82,7 @@ sudo docker compose -f docker/searxng/docker-compose.yml up -d
 
 ### Step 5: Voice & Translation Notes
 - **Kokoro TTS (`82M`, CUDA):** Active for `en`, `es`, `fr`, `hi`, `it`, `ja`, `zh`, `pt` (`--tts kokoro`); auto-downloads on first run.
-- **Telugu (`--lang te`) — Voice-Only Mode (Zero Subtitles):** Accepts ONLY `--tts api` (Gnani Vachana via `GNANI_API_KEY` in `.env`, default) or `--tts local` (isolated `tools/indic_tts/.venv` worker; requires `HF_TOKEN` for gated `ai4bharat/indic-parler-tts`).
+- **Telugu (`--lang te`) — Telugu Voice + English Subtitles:** Accepts ONLY `--tts api` (Gnani Vachana via `GNANI_API_KEY` in `.env`, default) or `--tts local` (isolated `tools/indic_tts/.venv` worker; requires `HF_TOKEN` for gated `ai4bharat/indic-parler-tts`). Renders crisp English subtitles aligned to the spoken Telugu timeline.
 - **NLLB-200 (`facebook/nllb-200-distilled-600M`):** Needed only for non-English translations outside Gemini Telugu adaptation.
 
 ---

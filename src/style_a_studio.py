@@ -13,6 +13,7 @@ import os
 import re
 import sys
 import json
+import shutil
 import logging
 import subprocess
 from pathlib import Path
@@ -374,6 +375,99 @@ def generate_image_proof_stage(
 </div>"""
 
 
+def sync_oggy_host_assets(project_assets_dir: Path) -> Path:
+    """Copy transparent Oggy the Professor PNG poses into a Style A project's assets/oggy_host/."""
+    dst_dir = Path(project_assets_dir) / "oggy_host"
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    src_dir = PROJECT_ROOT / "assets" / "oggy_host"
+    poses = ("neutral.png", "pointing.png", "shocked.png", "confident.png")
+    for fname in poses:
+        src = src_dir / fname
+        dst = dst_dir / fname
+        if src.exists():
+            shutil.copy2(src, dst)
+    # Fallback wiring if any pose PNG is missing
+    fallback = dst_dir / "neutral.png"
+    if fallback.exists():
+        for fname in poses:
+            p = dst_dir / fname
+            if not p.exists():
+                shutil.copy2(fallback, p)
+    return dst_dir
+
+
+def generate_oggy_host_bundle(asset_rel_prefix: str = "assets/oggy_host") -> Dict[str, str]:
+    """Return reusable CSS, HTML, and deterministic window.__hf_seek JS for bottom-left Oggy host."""
+    css = """
+    /* ── OGGY THE PROFESSOR HOST OVERLAY (Bottom-Left Safe Zone) ── */
+    #oggy-host-container {
+      position: absolute;
+      left: 18px;
+      bottom: 90px;
+      width: 225px;
+      height: 340px;
+      z-index: 25;
+      pointer-events: none;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.88));
+      transform-origin: center bottom;
+      will-change: transform;
+    }
+    .oggy-pose-img {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: left bottom;
+      display: none;
+    }
+    #oggy-host-container[data-pose="neutral"] #oggy-pose-neutral,
+    #oggy-host-container[data-pose="explaining"] #oggy-pose-neutral { display: block; }
+    #oggy-host-container[data-pose="pointing"] #oggy-pose-pointing { display: block; }
+    #oggy-host-container[data-pose="shocked"] #oggy-pose-shocked { display: block; }
+    #oggy-host-container[data-pose="confident"] #oggy-pose-confident,
+    #oggy-host-container[data-pose="celebrating"] #oggy-pose-confident { display: block; }
+"""
+    html = f"""
+      <!-- Oggy the Professor On-Screen Host Overlay (Bottom-Left) -->
+      <div id="oggy-host-container" data-pose="neutral">
+        <img id="oggy-pose-neutral" class="oggy-pose-img" src="{asset_rel_prefix}/neutral.png" onerror="this.src='../../assets/oggy_host/neutral.png'" alt="Oggy neutral" />
+        <img id="oggy-pose-pointing" class="oggy-pose-img" src="{asset_rel_prefix}/pointing.png" onerror="this.src='../../assets/oggy_host/pointing.png'" alt="Oggy pointing" />
+        <img id="oggy-pose-shocked" class="oggy-pose-img" src="{asset_rel_prefix}/shocked.png" onerror="this.src='../../assets/oggy_host/shocked.png'" alt="Oggy shocked" />
+        <img id="oggy-pose-confident" class="oggy-pose-img" src="{asset_rel_prefix}/confident.png" onerror="this.src='../../assets/oggy_host/confident.png'" alt="Oggy confident" />
+      </div>
+"""
+    js = """
+    function updateOggyHost(timeInSeconds, beatStartTime, rawPose) {
+      const host = document.getElementById('oggy-host-container');
+      if (!host) return;
+      const poseMap = {
+        neutral: 'neutral',
+        explaining: 'neutral',
+        pointing: 'pointing',
+        shocked: 'shocked',
+        confident: 'confident',
+        celebrating: 'confident',
+      };
+      const pose = poseMap[rawPose] || 'neutral';
+      if (host.getAttribute('data-pose') !== pose) {
+        host.setAttribute('data-pose', pose);
+      }
+      const beatElapsed = Math.max(0, timeInSeconds - (beatStartTime || 0));
+      let popScale = 1.0;
+      if (beatElapsed < 0.15) {
+        const popP = beatElapsed / 0.15;
+        popScale = 0.88 + 0.12 * (1 + Math.sin(popP * Math.PI) * 0.72);
+      }
+      const bobY = Math.sin(timeInSeconds * 2.8) * 5.0;
+      const breatheY = 1.0 + Math.sin(timeInSeconds * 2.8) * 0.012;
+      host.style.transform = `translateY(${bobY.toFixed(2)}px) scale(${popScale.toFixed(4)}, ${(popScale * breatheY).toFixed(4)})`;
+    }
+"""
+    return {"css": css, "html": html, "js": js}
+
+
 def generate_style_a_html(
     title: str,
     duration: float,
@@ -389,6 +483,10 @@ def generate_style_a_html(
     - Transparent PNG host support with SVG fallback
     """
     dur_str = f"{duration:.2f}"
+    oggy_bundle = generate_oggy_host_bundle()
+    oggy_css = oggy_bundle["css"].replace("{", "{{").replace("}", "}}")
+    oggy_html = oggy_bundle["html"]
+    oggy_js = oggy_bundle["js"].replace("{", "{{").replace("}", "}}")
     
     html_content = f"""<!DOCTYPE html>
 <html lang="en">
@@ -556,6 +654,7 @@ def generate_style_a_html(
     [data-host-mode="png"][data-pose="pointing"] #host-png-pointing {{ display: block; }}
     [data-host-mode="png"][data-pose="shocked"] #host-png-shocked {{ display: block; }}
     [data-host-mode="png"][data-pose="celebrating"] #host-png-celebrating {{ display: block; }}
+    {oggy_css}
   </style>
 </head>
 <body data-fps="{fps}" data-duration="{dur_str}">
@@ -592,6 +691,7 @@ def generate_style_a_html(
           {generate_host_avatar_svg()}
         </div>
       </div>
+      {oggy_html}
     </div>
   </div>
 
@@ -786,13 +886,14 @@ def generate_style_a_html(
     }}
 
     // Master per-frame tick
+    {oggy_js}
     function updateFrame(timeInSeconds) {{
-      const host = document.getElementById('host-container');
-      if (host) {{
-        host.style.transform = `translateY(${{Math.sin(timeInSeconds * 2.5) * 6}}px)`;
+      const legacyHost = document.getElementById('host-container');
+      if (legacyHost) {{
+        legacyHost.style.display = 'none';
       }}
 
-      shots.forEach(s => {{
+      shots.forEach((s, idx) => {{
         const el = document.getElementById(s.id);
         if (el) {{
           if (timeInSeconds >= s.start && timeInSeconds < s.end) {{
@@ -806,15 +907,9 @@ def generate_style_a_html(
             el.style.opacity = op;
             el.style.transform = `translateY(${{transY}}px)`;
 
-            // Update host pose
-            const targetPose = s.host_pose || 'explaining';
-            if (host && host.getAttribute('data-pose') !== targetPose) {{
-              host.setAttribute('data-pose', targetPose);
-              const poses = host.querySelectorAll('.avatar-pose');
-              poses.forEach(pEl => pEl.classList.remove('pose-active'));
-              const activeP = document.getElementById('pose-' + targetPose);
-              if (activeP) activeP.classList.add('pose-active');
-            }}
+            const defaultPoses = ['neutral', 'pointing', 'shocked', 'confident'];
+            const targetPose = s.host_pose || defaultPoses[Math.min(idx, defaultPoses.length - 1)];
+            updateOggyHost(timeInSeconds, s.start, targetPose);
 
             // Dispatch mathematical animation
             if (s.id === 'shot_01') updateShot1(p);
@@ -1083,7 +1178,17 @@ def build():
         
     sub_render_cfg = {{
         "video": {{"width": 1080, "height": 1920}},
-        "subtitles": {{"caption_pos_y": 0.68, "max_caption_width": 680, "chapter_pos_y": 0.068}}
+        "subtitles": {{
+            "caption_pos_y": 0.82,
+            "caption_font_size": 68,
+            "max_caption_width": 690,
+            "chapter_pos_y": 0.068,
+            "host_side": "left",
+            "host_safe_left": True,
+            "host_safe_right": False,
+            "caption_min_x": 285,
+            "caption_max_x": 1025,
+        }}
     }}
     dummy_sub = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     def make_sub_frame(t):
@@ -1154,7 +1259,8 @@ def scaffold_project(
     assets_dir = base_dir / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
     
-    # 1. Write host avatar SVG and copy global host pack if available
+    # 1. Sync Oggy the Professor bottom-left host PNGs (+ fallback legacy host assets)
+    sync_oggy_host_assets(assets_dir)
     host_avatar_path = assets_dir / "host_avatar.svg"
     host_avatar_path.write_text(generate_host_avatar_svg(), encoding="utf-8")
     global_host_dir = PROJECT_ROOT / "assets" / "host"
